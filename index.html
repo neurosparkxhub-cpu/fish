@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2127,6 +2128,11 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
   margin:9px 2px 0;font-size:11.5px;color:var(--muted);
 }
 .catalog-meta b{color:var(--ink-secondary);font-weight:700}
+.suggest-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+.suggest-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.suggest-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:var(--brand);font-size:11.5px;font-weight:700;cursor:pointer;transition:all .14s ease}
+.suggest-chip:hover{background:var(--brand-soft);border-color:var(--brand)}
+.suggest-chip small{color:var(--muted);font-weight:600}
 .catalog-meta-dot{width:3px;height:3px;border-radius:50%;background:#b9c4d3}
 .product-thumb{
   width:34px;height:34px;border-radius:10px;
@@ -2206,6 +2212,14 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 .cloud-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11.5px;color:var(--muted);padding:10px 12px;border:1px solid #e6edf5;border-radius:9px;background:#fbfdff}
 .cloud-meta b{color:var(--ink-secondary)}
 .cloud-note{margin:10px 0 0;font-size:11px;line-height:1.5;color:#7a889c}
+.cloud-toggle-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff}
+.cloud-toggle-label{font-size:13.5px;font-weight:700;color:var(--ink)}
+.cloud-toggle-btn{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s ease}
+.cloud-toggle-btn .sw-track{width:38px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .18s ease;flex-shrink:0}
+.cloud-toggle-btn .sw-thumb{width:18px;height:18px;border-radius:50%;background:#ffffff;position:absolute;top:2px;left:2px;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s ease}
+.cloud-toggle-btn.on{background:#e8f8f1;border-color:#6ee7b7;color:#065f46}
+.cloud-toggle-btn.on .sw-track{background:#10b981}
+.cloud-toggle-btn.on .sw-thumb{transform:translateX(16px)}
 @media(max-width:780px){
   .cloud-form{grid-template-columns:1fr!important}
   .cloud-actions .btn{flex:1 1 100%;width:100%}
@@ -2277,25 +2291,7 @@ const defaultState = () => ({
     seq: 1001,
     lb: 0
   },
-  p: [
-    ['Rahu (Freshwater)', 'Freshwater', 'kg', 650, 520, 80],
-    ['Mori / Mrigal', 'Freshwater', 'kg', 580, 460, 45],
-    ['Thaila (Catla)', 'Freshwater', 'kg', 620, 490, 35],
-    ['Singhara (River)', 'River Fish', 'kg', 1150, 920, 20],
-    ['Mushka (Croaker)', 'Marine', 'kg', 850, 680, 30],
-    ['Surmai (Kingfish)', 'Marine', 'kg', 1650, 1350, 16],
-    ['Pomfret (Silver)', 'Marine', 'kg', 1900, 1550, 8],
-    ['Tiger Prawns', 'Shellfish', 'kg', 1400, 1100, 14],
-    ['Boneless Fillet', 'Fillet', 'kg', 1500, 1180, 18]
-  ].map((row, idx) => ({
-    id: idx + 1,
-    name: row[0],
-    cat: row[1],
-    unit: row[2],
-    price: row[3],
-    cost: row[4],
-    stock: row[5]
-  })),
+  p: [],
   c: [],
   custPayments: [],
   sales: [],
@@ -2303,8 +2299,6 @@ const defaultState = () => ({
   waste: [],
   expenses: [],
   heldBills: [],
-  pendingSync: [],
-  syncLogs: [],
   shifts: [],
   activeShift: null,
   cart: [],
@@ -2333,8 +2327,6 @@ function normalizeDb(raw) {
     waste: Array.isArray(raw.waste) ? raw.waste : [],
     expenses: Array.isArray(raw.expenses) ? raw.expenses : [],
     heldBills: Array.isArray(raw.heldBills) ? raw.heldBills : [],
-    pendingSync: Array.isArray(raw.pendingSync) ? raw.pendingSync : [],
-    syncLogs: Array.isArray(raw.syncLogs) ? raw.syncLogs : [],
     shifts: Array.isArray(raw.shifts) ? raw.shifts : [],
     activeShift: null,
     cart: Array.isArray(raw.cart) ? raw.cart : [],
@@ -2365,6 +2357,18 @@ const lineTotal = line => {
 };
 const sumBy = (arr, fn) => arr.reduce((acc, item) => acc + fn(item), 0);
 const round2 = n => Math.round((+n || 0) * 100) / 100;
+const getLastActor = () => { try { return localStorage.getItem('tideline_last_actor') || ''; } catch (_) { return ''; } };
+const setLastActor = name => { const v = String(name || '').trim(); if (v) { try { localStorage.setItem('tideline_last_actor', v); } catch (_) {} } };
+function getItemUsageMap() {
+  const counts = {};
+  (db.sales || []).forEach(s => {
+    (s.items || []).forEach(it => {
+      const idKey = String(it.id);
+      counts[idKey] = (counts[idKey] || 0) + 1;
+    });
+  });
+  return counts;
+}
 
 const downloadFile = (filename, content, mimeType) => {
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
@@ -2552,12 +2556,11 @@ function downloadExcelWorkbook() {
     s.sub, s.disc, s.tax, s.total, s.paid, s.due, s.profit
   ]);
   const invRows = db.p.map(i => [
-    i.id, i.name, i.cat, i.unit, i.price, i.cost, i.stock, round2(i.cost * Math.max(0, i.stock))
+    i.id, i.name, i.cat, i.unit, i.price, i.cost, i.stock, round2(i.cost * Math.max(0, i.stock)), i.addedBy || '', i.addedAt ? new Date(i.addedAt).toLocaleString() : ''
   ]);
-  const custRows = db.c.map(c => [c.id, c.name, c.phone || '', c.bal || 0]);
-  const expRows = db.expenses.map(e => [new Date(e.date).toLocaleString(), e.cat, e.note || '', e.amt]);
-  const syncRows = (db.syncLogs || []).map(l => [new Date(l.date).toLocaleString(), l.partner || 'Partner', l.itemCount, l.totalQty, l.totalValue, l.costMode || 'weighted', l.summary || '']);
-  const wasteRows = db.waste.map(w => [new Date(w.date).toLocaleString(), w.name, w.qty, w.loss, w.reason]);
+  const custRows = db.c.map(c => [c.id, c.name, c.phone || '', c.bal || 0, c.addedBy || '', c.addedAt ? new Date(c.addedAt).toLocaleString() : '']);
+  const expRows = db.expenses.map(e => [new Date(e.date).toLocaleString(), e.cat, e.note || '', e.amt, e.addedBy || '']);
+  const wasteRows = db.waste.map(w => [new Date(w.date).toLocaleString(), w.name, w.qty, w.loss, w.reason, w.addedBy || '']);
 
   const xml = `<?xml version="1.0"?>
 <?mso-application progid="Excel.Sheet"?>
@@ -2570,11 +2573,10 @@ function downloadExcelWorkbook() {
   </Style>
  </Styles>
  ${buildSheet('Sales', ['Invoice #', 'Date', 'Customer', 'Payment', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Due', 'Profit'], salesRows)}
- ${buildSheet('Inventory', ['ID', 'Item Name', 'Category', 'Unit', 'Selling Rate', 'Avg Cost', 'Stock', 'Stock Value'], invRows)}
- ${buildSheet('Credit Ledger', ['ID', 'Customer Name', 'Phone', 'Balance Due'], custRows)}
- ${buildSheet('Expenses', ['Date', 'Category', 'Note', 'Amount'], expRows)}
- ${buildSheet('Stock Syncs', ['Date', 'Partner', 'Items', 'Total Qty', 'Total Value', 'Cost Rule', 'Summary'], syncRows)}
- ${buildSheet('Wastage', ['Date', 'Item', 'Qty Lost', 'Cost Loss', 'Reason'], wasteRows)}
+ ${buildSheet('Inventory', ['ID', 'Item Name', 'Category', 'Unit', 'Selling Rate', 'Avg Cost', 'Stock', 'Stock Value', 'Added By', 'Date Added'], invRows)}
+ ${buildSheet('Credit Ledger', ['ID', 'Customer Name', 'Phone', 'Balance Due', 'Added By', 'Date Added'], custRows)}
+ ${buildSheet('Expenses', ['Date', 'Category', 'Note', 'Amount', 'Added By'], expRows)}
+ ${buildSheet('Wastage', ['Date', 'Item', 'Qty Lost', 'Cost Loss', 'Reason', 'Recorded By'], wasteRows)}
 </Workbook>`;
 
   const stamp = new Date().toISOString().slice(0, 10);
@@ -2803,7 +2805,6 @@ let checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
 const NAV_ITEMS = [
   ['sell', 'pos', 'POS Terminal', 'POS'],
   ['stock', 'stock', 'Inventory', 'Stock'],
-  ['sync', 'share', 'Stock Sync', 'Sync'],
   ['cust', 'cust', 'Credit Ledger', 'Ledger'],
   ['hist', 'hist', 'Sales History', 'Sales'],
   ['rep', 'rep', 'Analytics & P&L', 'Reports'],
@@ -2836,52 +2837,67 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 
 
 /* =========================================================
-   CLOUD SYNC (Supabase REST + AES-GCM, optional add-on)
+   CLOUD SYNC (Supabase REST + AES-GCM, 3s auto-upload toggle)
    ========================================================= */
 const CLOUD_CFG_KEY = 'tideline_cloud_cfg_v1';
+const CLOUD_URL = 'https://hxfrnhxkcxgcvpilfvro.supabase.co';
+const CLOUD_ANON = 'sb_publishable_MVjdrtf_bdEfxAxz73JJkQ_kpTZa_tb';
+const CLOUD_SHOP_ID = 'tideline-pos-main';
+const CLOUD_PASS = 'tideline-pos-sync-2026';
+
 let applyRemoteGuard = false;
 let cloudCfg = loadCloudCfg();
 let cloudBusy = false;
 let cloudTimer = null;
 let cloudLastStatus = { text: '', kind: '' };
-function cloudStatusLabel() { return cloudLastStatus.text || (cloudCfg.url ? 'Connected' : 'Not configured'); }
-function cloudStatusClass() { return cloudLastStatus.kind || (cloudCfg.url ? 'on' : ''); }
+
+function cloudStatusLabel() {
+  if (!cloudCfg.enabled) return 'OFF';
+  return cloudLastStatus.text || 'ON';
+}
+function cloudStatusClass() {
+  if (!cloudCfg.enabled) return 'off';
+  return cloudLastStatus.kind || 'on';
+}
 
 function loadCloudCfg() {
-  try { return JSON.parse(localStorage.getItem(CLOUD_CFG_KEY)) || {}; } catch (_) { return {}; }
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY)) || {};
+    return {
+      enabled: Boolean(raw.enabled),
+      lastSync: raw.lastSync || '',
+      lastCloudAt: raw.lastCloudAt || '',
+      lastError: raw.lastError || ''
+    };
+  } catch (_) {
+    return { enabled: false, lastSync: '', lastCloudAt: '', lastError: '' };
+  }
 }
 function saveCloudCfg(cfg) {
   cloudCfg = Object.assign({}, cloudCfg, cfg || {});
   try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg)); } catch (_) {}
 }
 function cloudConfigured() {
-  return Boolean(cloudCfg.url && cloudCfg.anon && cloudCfg.shopId && cloudCfg.pass);
-}
-function readCloudForm() {
-  const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
-  saveCloudCfg({
-    url: val('cloudUrl').replace(/\/+$/, ''),
-    anon: val('cloudAnon'),
-    shopId: val('cloudShop'),
-    pass: val('cloudPass')
-  });
-  return cloudCfg;
+  return Boolean(cloudCfg.enabled);
 }
 function cloudSetStatus(text, kind) {
   cloudLastStatus = { text: text, kind: kind || '' };
   const pill = document.getElementById('cloudStatusPill');
-  if (pill) { pill.textContent = text; pill.className = 'cloud-status ' + (kind || ''); }
-  updateCloudMeta();
+  if (pill) {
+    pill.textContent = cloudCfg.enabled ? text : 'OFF';
+    pill.className = 'cloud-status ' + (cloudCfg.enabled ? (kind || 'on') : 'off');
+  }
+  if (typeof renderTopbar === 'function' && document.getElementById('topbar')) renderTopbar();
 }
-function updateCloudMeta() {
-  const box = document.getElementById('cloudMeta');
-  if (!box) return;
-  box.innerHTML = `
-    <span>Status: <b>${cloudCfg.url ? (navigator.onLine ? 'Online' : 'Offline — will sync later') : 'Local only'}</b></span>
-    <span>Last sync: <b>${esc(cloudCfg.lastSync ? new Date(cloudCfg.lastSync).toLocaleString() : 'Never')}</b></span>
-    <span>Pending local changes: <b>${db.sync && db.sync.dirty ? 'Yes' : 'No'}</b></span>
-    ${cloudCfg.lastError ? `<span style="color:#b4232c">Last error: <b>${esc(cloudCfg.lastError)}</b></span>` : ''}
-  `;
+function updateCloudToggleUi() {
+  const btn = document.getElementById('cloudToggleBtn');
+  if (btn) {
+    btn.className = 'cloud-toggle-btn' + (cloudCfg.enabled ? ' on' : '');
+    btn.setAttribute('aria-pressed', cloudCfg.enabled ? 'true' : 'false');
+    const lbl = btn.querySelector('.sw-text');
+    if (lbl) lbl.textContent = cloudCfg.enabled ? 'ON' : 'OFF';
+  }
+  cloudSetStatus(cloudCfg.enabled ? (cloudLastStatus.text || 'ON') : 'OFF', cloudCfg.enabled ? (cloudLastStatus.kind || 'on') : 'off');
 }
 
 function b64encode(buf) {
@@ -2902,9 +2918,9 @@ function b64decode(str) {
 
 async function cloudDeriveKey() {
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey('raw', enc.encode(cloudCfg.pass), 'PBKDF2', false, ['deriveKey']);
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(CLOUD_PASS), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + cloudCfg.shopId), iterations: 150000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + CLOUD_SHOP_ID), iterations: 150000, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -2931,8 +2947,8 @@ async function cloudDecrypt(payload) {
 
 function cloudHeaders(extra) {
   return Object.assign({
-    'apikey': cloudCfg.anon,
-    'Authorization': 'Bearer ' + cloudCfg.anon,
+    'apikey': CLOUD_ANON,
+    'Authorization': 'Bearer ' + CLOUD_ANON,
     'Content-Type': 'application/json'
   }, extra || {});
 }
@@ -2946,24 +2962,24 @@ async function cloudFetch(url, options) {
   }
 }
 async function cloudGetRemote() {
-  const url = `${cloudCfg.url}/rest/v1/pos_cloud?select=*&shop_id=eq.${encodeURIComponent(cloudCfg.shopId)}`;
+  const url = `${CLOUD_URL}/rest/v1/pos_cloud?select=*&shop_id=eq.${encodeURIComponent(CLOUD_SHOP_ID)}`;
   const res = await cloudFetch(url, { headers: cloudHeaders() });
   if (!res.ok) throw new Error('Cloud read failed (' + res.status + ')');
   const rows = await res.json();
   return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
 async function cloudPush(silent) {
-  if (!cloudConfigured()) { if (!silent) showToast('Cloud settings complete karein.'); return false; }
+  if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return false; }
   try {
     cloudSetStatus('Uploading…', 'busy');
     const snapshot = Object.assign({}, db, { sync: Object.assign({}, db.sync, { dirty: false }) });
     const payload = await cloudEncrypt(JSON.stringify(snapshot));
     const now = new Date().toISOString();
-    const res = await cloudFetch(`${cloudCfg.url}/rest/v1/pos_cloud?on_conflict=shop_id`, {
+    const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
       method: 'POST',
       headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-      body: JSON.stringify([{ shop_id: cloudCfg.shopId, payload, revision: Date.now(), updated_at: now, device: db.sync.deviceId }])
+      body: JSON.stringify([{ shop_id: CLOUD_SHOP_ID, payload, revision: Date.now(), updated_at: now, device: db.sync.deviceId }])
     });
     if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
     let serverAt = now;
@@ -2978,24 +2994,24 @@ async function cloudPush(silent) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
     applyRemoteGuard = false;
     saveCloudCfg({ lastSync: now, lastCloudAt: now, lastError: '' });
-    cloudSetStatus('Synced', 'on');
-    if (!silent) showToast('Data cloud par save ho gaya.');
+    if (cloudConfigured()) cloudSetStatus('Synced', 'on');
+    if (!silent) showToast('Data server par upload ho gaya.');
     return true;
   } catch (err) {
     const msg = err.message || 'network error';
     saveCloudCfg({ lastError: msg });
-    cloudSetStatus('Sync error', 'err');
+    if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
     if (!silent) showToast('Cloud upload failed: ' + msg);
     return false;
   }
 }
 async function cloudPull(silent) {
-  if (!cloudConfigured()) { if (!silent) showToast('Pehle cloud settings save karein.'); return false; }
+  if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline', 'off'); return false; }
   try {
     cloudSetStatus('Downloading…', 'busy');
     const row = await cloudGetRemote();
-    if (!row) { if (!silent) showToast('Cloud par abhi koi backup nahi hai.'); return false; }
+    if (!row) return false;
     const json = await cloudDecrypt(row.payload);
     const parsed = JSON.parse(json);
     await createOfflineSnapshot('Before Cloud Pull');
@@ -3008,57 +3024,56 @@ async function cloudPull(silent) {
     applyRemoteGuard = false;
     saveCloudCfg({ lastSync: db.sync.lastSyncAt, lastCloudAt: row.updated_at, lastError: '' });
     renderApp();
-    cloudSetStatus('Synced', 'on');
-    if (!silent) showToast('Cloud data is device par restore ho gaya.');
+    if (cloudConfigured()) cloudSetStatus('Synced', 'on');
+    if (!silent) showToast('Cloud data restore ho gaya.');
     return true;
   } catch (err) {
     applyRemoteGuard = false;
-    saveCloudCfg({ lastError: err && err.name === 'OperationError' ? 'Wrong passphrase' : (err.message || 'pull error') });
-    cloudSetStatus('Decrypt error', 'err');
-    if (!silent) showToast(err && err.name === 'OperationError' ? 'Passphrase ghalat hai.' : ('Cloud pull failed: ' + (err.message || 'error')));
+    saveCloudCfg({ lastError: err && err.message ? err.message : 'pull error' });
+    if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
     return false;
   }
 }
 async function cloudSync(silent, force) {
-  if (cloudBusy) return;
-  if (!cloudConfigured()) { if (!silent) showToast('Cloud settings complete karein.'); return; }
-  if (!navigator.onLine) { cloudSetStatus('Offline — will sync', 'off'); return; }
+  if (cloudBusy || !cloudConfigured()) return;
+  if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return; }
   cloudBusy = true;
   try {
-    const row = await cloudGetRemote();
-    if (!row) { await cloudPush(silent); return; }
     if (force === 'push') { await cloudPush(silent); return; }
     if (force === 'pull') { await cloudPull(silent); return; }
+    const row = await cloudGetRemote();
+    if (!row) { await cloudPush(silent); return; }
     const remoteMs = Date.parse(row.updated_at) || 0;
     const lastMs = Date.parse(cloudCfg.lastCloudAt || '') || 0;
     const remoteChanged = remoteMs > lastMs + 2000;
-    if (db.sync.dirty && remoteChanged) {
-      cloudSetStatus('Conflict — choose Push or Pull', 'err');
-      if (!silent) showToast('Cloud aur device dono par naye changes hain. Push ya Pull select karein.');
-      return;
-    }
     if (remoteChanged && !db.sync.dirty) { await cloudPull(silent); return; }
     if (db.sync.dirty) { await cloudPush(silent); return; }
-    cloudSetStatus('Up to date', 'on');
-    updateCloudMeta();
+    cloudSetStatus('Synced', 'on');
   } catch (err) {
-    const msg = err.message || 'check URL/key/table';
+    const msg = err.message || 'network error';
     saveCloudCfg({ lastError: msg });
-    cloudSetStatus('Sync error', 'err');
-    if (!silent) showToast('Cloud sync failed: ' + msg);
+    if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
   } finally {
     cloudBusy = false;
   }
 }
-function scheduleCloudSync() {
-  if (!cloudConfigured() || !navigator.onLine) return;
+function scheduleCloudSync(forcePush = false) {
   clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(() => cloudSync(true), 4000);
+  if (!cloudConfigured()) return;
+  if (!navigator.onLine) {
+    cloudSetStatus('Offline — queued', 'off');
+    return;
+  }
+  cloudSetStatus('Syncing in 3s…', 'busy');
+  cloudTimer = setTimeout(() => {
+    if (!cloudConfigured()) return;
+    cloudSync(true, forcePush ? 'push' : undefined);
+  }, 3000);
 }
-window.addEventListener('online', () => { updateCloudMeta(); setTimeout(() => cloudSync(true), 1500); });
-window.addEventListener('offline', () => updateCloudMeta());
-setTimeout(() => { if (cloudConfigured()) cloudSync(true); }, 2500);
-setInterval(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 90000);
+window.addEventListener('online', () => { renderTopbar(); if (cloudConfigured()) scheduleCloudSync(); });
+window.addEventListener('offline', () => { renderTopbar(); if (cloudConfigured()) cloudSetStatus('Offline — queued', 'off'); });
+setTimeout(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3000);
+setInterval(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3000);
 
 function showToast(msg, duration = 2600) {
   const bar = $('#toastBar');
@@ -3102,8 +3117,8 @@ function renderTopbar() {
       <span class="status-pill hide-mobile">
         <span class="status-dot"></span>Single Active Shift
       </span>
-      <button type="button" class="status-pill ok" style="cursor:pointer" data-tab="vault">
-        <span class="status-dot"></span>${linkedDiskFileHandle ? 'Disk Sync Active' : 'Saved Offline'}
+      <button type="button" id="netStatusPill" class="status-pill ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'ok' : ''}" style="cursor:pointer" data-tab="vault">
+        <span class="status-dot ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? '' : 'closed'}"></span>${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'Online' : 'Offline'}
       </button>
     </div>
   `;
@@ -3128,8 +3143,6 @@ function renderApp() {
             badge = `<span class="nav-badge warn">${lowCount}</span>`;
           } else if (key === 'sell' && db.heldBills.length > 0) {
             badge = `<span class="nav-badge">${db.heldBills.length}</span>`;
-          } else if (key === 'sync' && Array.isArray(db.pendingSync) && db.pendingSync.length > 0) {
-            badge = `<span class="nav-badge">${db.pendingSync.length}</span>`;
           }
           return `
             <button type="button" class="nav-btn ${key === activeTab ? 'active' : ''}" data-tab="${key}">
@@ -3157,7 +3170,6 @@ function renderApp() {
   const views = {
     sell: renderSellView,
     stock: renderStockView,
-    sync: renderStockSyncView,
     cust: renderCustomersView,
     hist: renderHistoryView,
     rep: renderReportsView,
@@ -3281,6 +3293,7 @@ function renderSellView() {
           <span class="catalog-meta-dot"></span>
           <span>${selectedCat ? esc(selectedCat) : 'All categories'}</span>
         </div>
+        <div id="posSuggestBar"></div>
         <div class="category-bar" role="tablist" aria-label="Categories">
           <button type="button" class="cat-pill ${selectedCat === '' ? 'active' : ''}" data-cat="">All Items</button>
           ${categories.map(c => `
@@ -3300,11 +3313,23 @@ function renderSellView() {
 
 function renderProductGrid() {
   const q = searchQuery.trim().toLowerCase();
+  const usage = getItemUsageMap();
   const list = db.p.filter(item => {
     const catMatch = !selectedCat || item.cat === selectedCat;
     const textMatch = !q || (item.name + ' ' + item.cat).toLowerCase().includes(q);
     return catMatch && textMatch;
-  });
+  }).sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0));
+
+  const suggestBar = $('#posSuggestBar');
+  if (suggestBar) {
+    const topSuggested = db.p
+      .filter(item => (usage[String(item.id)] || 0) > 0 && (!q || (item.name + ' ' + item.cat).toLowerCase().includes(q)))
+      .sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0))
+      .slice(0, 5);
+    suggestBar.innerHTML = topSuggested.length
+      ? `<div class="suggest-bar"><span class="suggest-lbl">Suggested:</span>${topSuggested.map(it => `<button type="button" class="suggest-chip" data-add="${it.id}">${esc(it.name)} <small>(${usage[String(it.id)]})</small></button>`).join('')}</div>`
+      : '';
+  }
 
   const metaEl = document.querySelector('.catalog-meta');
   if (metaEl) {
@@ -3673,484 +3698,6 @@ function openHeldBillsModal() {
   $('#modalBackdrop').style.display = 'flex';
 }
 
-/* PARTNER STOCK SYNC & SMART PRICING MERGE */
-function addPendingSyncItem(item) {
-  if (!Array.isArray(db.pendingSync)) db.pendingSync = [];
-  const key = String(item.name || '').trim().toLowerCase();
-  const qty = round2(+item.qty || 0);
-  const cost = round2(Math.max(0, +item.cost || 0));
-  if (!key || qty <= 0) return;
-  const existing = db.pendingSync.find(x => x.name.trim().toLowerCase() === key && x.unit === (item.unit || 'kg'));
-  if (existing) {
-    const newQty = round2(existing.qty + qty);
-    existing.cost = round2(((existing.qty * existing.cost) + (qty * cost)) / newQty);
-    existing.qty = newQty;
-    if (item.price > 0) existing.price = round2(item.price);
-  } else {
-    db.pendingSync.push({
-      name: item.name.trim(),
-      cat: item.cat || 'Seafood',
-      unit: item.unit || 'kg',
-      qty,
-      cost,
-      price: round2(Math.max(0, +item.price || 0))
-    });
-  }
-}
-
-let draftSyncExportItems = [];
-function openExportStockSyncModal() {
-  if (Array.isArray(db.pendingSync) && db.pendingSync.length > 0) {
-    draftSyncExportItems = db.pendingSync.map(x => {
-      const matched = db.p.find(i => i.name.trim().toLowerCase() === String(x.name || '').trim().toLowerCase());
-      const safePrice = (+x.price > 0) ? +x.price : (matched ? matched.price : round2((+x.cost || 0) * 1.25));
-      return { ...x, price: round2(safePrice), checked: true };
-    });
-  } else {
-    draftSyncExportItems = [];
-  }
-
-  const renderRows = () => {
-    const body = $('#syncExportRows');
-    if (!body) return;
-    body.innerHTML = draftSyncExportItems.map((it, idx) => `
-      <tr>
-        <td><input type="checkbox" data-sync-chk="${idx}" ${it.checked ? 'checked' : ''}></td>
-        <td><b>${esc(it.name)}</b> <small style="color:var(--muted)">(${esc(it.unit)})</small></td>
-        <td><input type="number" step="any" min="0" value="${esc(it.qty)}" data-sync-qty="${idx}" style="width:76px;padding:5px 7px;border:1px solid var(--border-strong);border-radius:6px"></td>
-        <td><input type="number" step="any" min="0" value="${esc(it.cost)}" data-sync-cost="${idx}" style="width:86px;padding:5px 7px;border:1px solid var(--border-strong);border-radius:6px"></td>
-        <td><input type="number" step="any" min="0" value="${esc(it.price)}" data-sync-price="${idx}" style="width:86px;padding:5px 7px;border:1px solid var(--border-strong);border-radius:6px"></td>
-      </tr>
-    `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:14px">Add purchased items below to export for the main shop.</td></tr>';
-  };
-
-  $('#modalBackdrop').innerHTML = `
-    <div class="modal-box" style="max-width:640px" role="dialog" aria-modal="true">
-      <h3 class="panel-title">Export Partner Stock File (.json)</h3>
-      <p class="page-sub" style="margin-bottom:10px">
-        Send only newly purchased stock to the main shop. Existing shop inventory will NOT be deleted—quantities add up and costs merge automatically.
-      </p>
-      <div class="hstack" style="margin-bottom:10px;flex-wrap:wrap">
-        <div class="field grow" style="margin:0;min-width:180px">
-          <label for="syncPartnerName">Partner / Buyer Name</label>
-          <input id="syncPartnerName" type="text" placeholder="e.g. Farm Purchase - Partner" value="Partner Purchase">
-        </div>
-        <button type="button" class="btn btn-sm" style="margin-top:18px" id="btnLoadAllInStock">Load All In-Stock</button>
-      </div>
-
-      <div class="panel sync-price-tools" style="padding:12px;margin-bottom:10px;background:linear-gradient(180deg,#f7fafc,#f1f6fa);border:1px solid #e2eaf2">
-        <div class="hstack" style="justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-          <b style="font-size:12.5px;color:var(--brand)">Bulk Selling Price Update</b>
-          <span class="page-sub" style="margin:0">Applies to every item in this file</span>
-        </div>
-        <div class="form-grid" style="grid-template-columns:1.5fr 0.8fr auto;gap:8px;align-items:end">
-          <div class="field" style="margin:0">
-            <label for="syncBulkPriceMode">Price Rule</label>
-            <select id="syncBulkPriceMode">
-              <option value="keep">Keep existing shop / partner rate</option>
-              <option value="manual">Set fixed selling rate for all</option>
-              <option value="margin">Buy cost + margin %</option>
-              <option value="raise">Increase current rate by %</option>
-              <option value="cut">Decrease current rate by %</option>
-            </select>
-          </div>
-          <div class="field" style="margin:0">
-            <label for="syncBulkPriceValue">Value (% or Rate)</label>
-            <input id="syncBulkPriceValue" type="number" step="any" min="0" placeholder="e.g. 20 or 1500" value="20">
-          </div>
-          <button type="button" class="btn btn-primary" id="btnApplyBulkPrice" style="height:40px">Apply to All</button>
-        </div>
-      </div>
-
-      <div class="panel" style="padding:10px;margin-bottom:10px;background:var(--surface-subtle)">
-        <div class="form-grid" style="grid-template-columns:1.4fr 0.7fr 0.8fr 0.8fr auto;gap:8px;align-items:end">
-          <div class="field" style="margin:0">
-            <label for="quickSyncName">Add Item (Existing or New)</label>
-            <input id="quickSyncName" type="text" list="syncCatalogList" placeholder="e.g. Rahu (Freshwater)">
-            <datalist id="syncCatalogList">${db.p.map(i => `<option value="${esc(i.name)}"></option>`).join('')}</datalist>
-          </div>
-          <div class="field" style="margin:0">
-            <label for="quickSyncUnit">Unit</label>
-            <select id="quickSyncUnit"><option value="kg">kg</option><option value="pc">pc</option></select>
-          </div>
-          <div class="field" style="margin:0">
-            <label for="quickSyncQty">Qty</label>
-            <input id="quickSyncQty" type="number" step="any" min="0" placeholder="20">
-          </div>
-          <div class="field" style="margin:0">
-            <label for="quickSyncCost">Buy Cost</label>
-            <input id="quickSyncCost" type="number" step="any" min="0" placeholder="110">
-          </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnQuickSyncAdd" style="height:36px">+ Add</button>
-        </div>
-      </div>
-
-      <div class="table-wrap" style="max-height:220px;overflow-y:auto;margin-bottom:10px">
-        <table>
-          <thead><tr><th></th><th>Item</th><th>Qty</th><th>Buy Cost</th><th>Sell Rate</th></tr></thead>
-          <tbody id="syncExportRows"></tbody>
-        </table>
-      </div>
-
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-secondary);margin-bottom:12px;cursor:pointer">
-        <input id="clearPendingAfterExport" type="checkbox" checked> Clear pending dispatch batch after export
-      </label>
-
-      <div class="hstack" style="flex-wrap:wrap">
-        <button type="button" class="btn btn-wa grow" id="btnShareStockSync">${ICONS.share} Share File (Optional)</button>
-        <button type="button" class="btn btn-primary grow" id="btnDownloadStockSync">${ICONS.download} Download Stock .json</button>
-        <button type="button" class="btn" data-close>Cancel</button>
-      </div>
-    </div>
-  `;
-  renderRows();
-  $('#modalBackdrop').style.display = 'flex';
-
-  const syncDomToDraft = () => {
-    draftSyncExportItems.forEach((it, idx) => {
-      const c = document.querySelector(`[data-sync-chk="${idx}"]`);
-      const q = document.querySelector(`[data-sync-qty="${idx}"]`);
-      const co = document.querySelector(`[data-sync-cost="${idx}"]`);
-      const pr = document.querySelector(`[data-sync-price="${idx}"]`);
-      if (c) it.checked = c.checked;
-      if (q) it.qty = round2(Math.max(0, +q.value || 0));
-      if (co) it.cost = round2(Math.max(0, +co.value || 0));
-      if (pr) it.price = round2(Math.max(0, +pr.value || 0));
-    });
-  };
-
-  $('#btnQuickSyncAdd').onclick = () => {
-    syncDomToDraft();
-    const name = $('#quickSyncName').value.trim();
-    const qty = round2(+$('#quickSyncQty').value || 0);
-    const cost = round2(Math.max(0, +$('#quickSyncCost').value || 0));
-    if (!name || !(qty > 0)) {
-      showToast('Enter item name and quantity.');
-      return;
-    }
-    const matched = db.p.find(i => i.name.trim().toLowerCase() === name.toLowerCase());
-    draftSyncExportItems.push({
-      name: matched ? matched.name : name,
-      cat: matched ? matched.cat : 'Seafood',
-      unit: matched ? matched.unit : $('#quickSyncUnit').value,
-      qty,
-      cost,
-      price: matched ? matched.price : round2(cost * 1.25),
-      checked: true
-    });
-    $('#quickSyncName').value = '';
-    $('#quickSyncQty').value = '';
-    $('#quickSyncCost').value = '';
-    renderRows();
-  };
-
-  $('#btnLoadAllInStock').onclick = () => {
-    draftSyncExportItems = db.p.filter(i => i.stock > 0).map(i => ({
-      name: i.name, cat: i.cat, unit: i.unit, qty: i.stock, cost: i.cost, price: i.price, checked: true
-    }));
-    renderRows();
-  };
-
-  $('#btnApplyBulkPrice').onclick = () => {
-    syncDomToDraft();
-    if (!draftSyncExportItems.length) {
-      draftSyncExportItems = db.p.filter(i => i.stock > 0).map(i => ({
-        name: i.name, cat: i.cat, unit: i.unit, qty: i.stock, cost: i.cost, price: i.price, checked: true
-      }));
-      if (!draftSyncExportItems.length) {
-        showToast('No items available to update. Add an item first.');
-        return;
-      }
-    }
-    const mode = $('#syncBulkPriceMode').value;
-    const raw = Math.max(0, +$('#syncBulkPriceValue').value || 0);
-    let changed = 0;
-    draftSyncExportItems.forEach(it => {
-      const matched = db.p.find(i => i.name.trim().toLowerCase() === String(it.name).trim().toLowerCase());
-      const costBase = Math.max(0, +it.cost || 0);
-      const current = (+it.price > 0) ? +it.price : (matched ? matched.price : round2(costBase * 1.25));
-      let next = current;
-      if (mode === 'keep') next = matched ? matched.price : round2(costBase * 1.25);
-      else if (mode === 'manual') next = raw;
-      else if (mode === 'margin') next = round2(costBase * (1 + raw / 100));
-      else if (mode === 'raise') next = round2(current * (1 + raw / 100));
-      else if (mode === 'cut') next = round2(current * (1 - Math.min(raw, 100) / 100));
-      it.price = round2(Math.max(0, next));
-      changed++;
-    });
-    renderRows();
-    const labels = { keep: 'existing rates applied', manual: 'fixed rate applied', margin: 'margin applied', raise: 'rates increased', cut: 'rates decreased' };
-    showToast(`${changed} item(s) — ${labels[mode]}.`);
-  };
-
-  const buildPayload = () => {
-    syncDomToDraft();
-    const chosen = draftSyncExportItems.filter(i => i.checked && i.qty > 0).map(({ name, cat, unit, qty, cost, price }) => ({
-      name, cat, unit, qty, cost, price
-    }));
-    if (!chosen.length) {
-      showToast('Select at least one item with quantity > 0.');
-      return null;
-    }
-    return {
-      type: 'tideline_stock_sync',
-      ver: 1,
-      exportedAt: new Date().toISOString(),
-      partner: ($('#syncPartnerName').value || '').trim() || 'Partner',
-      items: chosen
-    };
-  };
-
-  const finalizeExport = () => {
-    if ($('#clearPendingAfterExport') && $('#clearPendingAfterExport').checked) {
-      db.pendingSync = [];
-      persist();
-    }
-    closeModal();
-    renderApp();
-  };
-
-  $('#btnDownloadStockSync').onclick = () => {
-    const payload = buildPayload();
-    if (!payload) return;
-    const stamp = new Date().toISOString().slice(0, 10);
-    downloadFile(`tideline-stock-sync-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
-    finalizeExport();
-    showToast(`Exported ${payload.items.length} stock item(s) for main shop.`);
-  };
-
-  $('#btnShareStockSync').onclick = async () => {
-    const payload = buildPayload();
-    if (!payload) return;
-    const stamp = new Date().toISOString().slice(0, 10);
-    const filename = `tideline-stock-sync-${stamp}.json`;
-    const jsonText = JSON.stringify(payload, null, 2);
-    try {
-      const file = new File([jsonText], filename, { type: 'application/json' });
-      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-        await navigator.share({
-          files: [file],
-          title: `Stock Dispatch (${payload.partner})`,
-          text: `${payload.items.length} seafood stock item(s) purchased by ${payload.partner}`
-        });
-        finalizeExport();
-        showToast('Stock file shared to WhatsApp / Drive.');
-        return;
-      }
-    } catch (_) {}
-    downloadFile(filename, jsonText, 'application/json');
-    finalizeExport();
-    showToast('Stock .json downloaded — send it to main shop on WhatsApp.');
-  };
-}
-
-function openStockMergeModal(syncData, fileName) {
-  const incomingItems = (Array.isArray(syncData.items) ? syncData.items : [])
-    .filter(x => x && x.name && (+x.qty || 0) > 0)
-    .map(x => {
-      const match = db.p.find(i => i.name.trim().toLowerCase() === String(x.name).trim().toLowerCase());
-      return {
-        incoming: {
-          name: String(x.name).trim(),
-          cat: x.cat || (match ? match.cat : 'Seafood'),
-          unit: x.unit || (match ? match.unit : 'kg'),
-          qty: round2(+x.qty || 0),
-          cost: round2(Math.max(0, +x.cost || 0)),
-          price: round2(Math.max(0, +x.price || 0))
-        },
-        match,
-        sellRate: match ? match.price : round2(Math.max(0, +x.price || (+x.cost || 0) * 1.25))
-      };
-    });
-
-  if (!incomingItems.length) {
-    showToast('No valid stock items found in this file.');
-    return;
-  }
-
-  const calcNewCost = (row, mode) => {
-    const inc = row.incoming;
-    if (!row.match) return inc.cost;
-    const oldStock = Math.max(0, row.match.stock);
-    const oldCost = Math.max(0, row.match.cost);
-    if (mode === 'latest') return inc.cost;
-    if (mode === 'keep') return oldCost;
-    const tot = oldStock + inc.qty;
-    return tot > 0 ? round2(((oldStock * oldCost) + (inc.qty * inc.cost)) / tot) : inc.cost;
-  };
-
-  const renderMergeRows = () => {
-    const mode = ($('#mergeCostMode') && $('#mergeCostMode').value) || 'weighted';
-    const tbody = $('#mergePreviewBody');
-    if (!tbody) return;
-    tbody.innerHTML = incomingItems.map((row, idx) => {
-      const inc = row.incoming;
-      const oldStock = row.match ? row.match.stock : 0;
-      const oldCost = row.match ? row.match.cost : 0;
-      const newStock = round2(oldStock + inc.qty);
-      const newCost = calcNewCost(row, mode);
-      const margin = round2(row.sellRate - newCost);
-      return `
-        <tr>
-          <td>
-            <b>${esc(inc.name)}</b>
-            <div><span class="cat-badge" style="background:${row.match ? 'var(--ok-bg)' : 'var(--brand-soft)'};color:${row.match ? 'var(--ok)' : 'var(--brand)'}">${row.match ? 'Merge (+Add)' : 'New Item'}</span></div>
-          </td>
-          <td>${row.match ? `${fmtQty(row.match.unit, oldStock)}<br><small style="color:var(--muted)">@ ${fmtMoney(oldCost)}</small>` : '<span style="color:var(--muted)">Not in shop</span>'}</td>
-          <td style="color:var(--brand);font-weight:700">+${fmtQty(inc.unit, inc.qty)}<br><small style="color:var(--muted)">@ ${fmtMoney(inc.cost)}</small></td>
-          <td><b>${fmtQty(inc.unit, newStock)}</b></td>
-          <td><b style="color:var(--ink)">${fmtMoney(newCost)}</b></td>
-          <td>
-            <input type="number" step="any" min="0" value="${esc(row.sellRate)}" data-merge-sell="${idx}" style="width:86px;padding:5px 7px;border:1px solid var(--border-strong);border-radius:6px">
-            <div style="font-size:11px;color:${margin >= 0 ? 'var(--ok)' : 'var(--bad)'}" data-merge-margin="${idx}">Margin: ${fmtMoney(margin)}</div>
-          </td>
-        </tr>
-      `;
-    }).join('');
-  };
-
-  $('#modalBackdrop').innerHTML = `
-    <div class="modal-box" style="max-width:740px" role="dialog" aria-modal="true">
-      <h3 class="panel-title">Merge Partner Stock Into Inventory</h3>
-      <p class="page-sub" style="margin-bottom:10px">
-        Source: <b>${esc(syncData.partner || fileName)}</b> · Existing shop items & sales stay safe; stock quantities are added and costs are merged automatically.
-      </p>
-      <div class="field">
-        <label for="mergeCostMode">Purchase Cost Calculation (When Old & New Prices Differ)</label>
-        <select id="mergeCostMode">
-          <option value="weighted" selected>Weighted Average Cost (Recommended — blends old & new cost fairly)</option>
-          <option value="latest">Use Partner's New Purchase Cost</option>
-          <option value="keep">Keep Shop's Existing Cost</option>
-        </select>
-      </div>
-      <div class="table-wrap" style="max-height:280px;overflow-y:auto;margin-bottom:12px">
-        <table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Shop Current</th>
-              <th>Partner Added</th>
-              <th>New Total</th>
-              <th>Merged Cost</th>
-              <th>Selling Rate</th>
-            </tr>
-          </thead>
-          <tbody id="mergePreviewBody"></tbody>
-        </table>
-      </div>
-      <div class="hstack">
-        <button type="button" class="btn btn-primary grow" id="btnConfirmStockMerge">Merge Into Inventory (${incomingItems.length} Items)</button>
-        <button type="button" class="btn" data-close>Cancel</button>
-      </div>
-    </div>
-  `;
-  renderMergeRows();
-  $('#modalBackdrop').style.display = 'flex';
-
-  $('#mergeCostMode').onchange = () => {
-    document.querySelectorAll('[data-merge-sell]').forEach(inp => {
-      const idx = +inp.dataset.mergeSell;
-      if (incomingItems[idx]) incomingItems[idx].sellRate = Math.max(0, +inp.value || 0);
-    });
-    renderMergeRows();
-  };
-
-  $('#mergePreviewBody').addEventListener('input', e => {
-    const inp = e.target.closest('[data-merge-sell]');
-    if (!inp) return;
-    const idx = +inp.dataset.mergeSell;
-    const mode = $('#mergeCostMode').value;
-    incomingItems[idx].sellRate = Math.max(0, +inp.value || 0);
-    const newCost = calcNewCost(incomingItems[idx], mode);
-    const mEl = document.querySelector(`[data-merge-margin="${idx}"]`);
-    if (mEl) {
-      const m = round2(incomingItems[idx].sellRate - newCost);
-      mEl.textContent = `Margin: ${fmtMoney(m)}`;
-      mEl.style.color = m >= 0 ? 'var(--ok)' : 'var(--bad)';
-    }
-  });
-
-  $('#btnConfirmStockMerge').onclick = async () => {
-    await createOfflineSnapshot('Auto-Backup Before Stock Merge');
-    const mode = $('#mergeCostMode').value;
-    let totalQty = 0;
-    let totalVal = 0;
-    const names = [];
-
-    incomingItems.forEach((row, idx) => {
-      const inc = row.incoming;
-      const inp = document.querySelector(`[data-merge-sell="${idx}"]`);
-      const finalSell = inp ? Math.max(0, +inp.value || 0) : row.sellRate;
-      const newCost = calcNewCost(row, mode);
-
-      if (row.match) {
-        row.match.stock = round2(row.match.stock + inc.qty);
-        row.match.cost = newCost;
-        if (finalSell > 0) row.match.price = round2(finalSell);
-      } else {
-        db.p.push({
-          id: Date.now() + idx,
-          name: inc.name,
-          cat: inc.cat,
-          unit: inc.unit,
-          price: round2(finalSell),
-          cost: newCost,
-          stock: inc.qty
-        });
-      }
-      totalQty = round2(totalQty + inc.qty);
-      totalVal = round2(totalVal + (inc.qty * inc.cost));
-      names.push(`${inc.name} (+${inc.qty} ${inc.unit})`);
-    });
-
-    if (!Array.isArray(db.syncLogs)) db.syncLogs = [];
-    db.syncLogs.push({
-      id: Date.now(),
-      date: new Date().toISOString(),
-      partner: syncData.partner || fileName || 'Partner',
-      itemCount: incomingItems.length,
-      totalQty,
-      totalValue: totalVal,
-      costMode: mode,
-      summary: names.join(', ')
-    });
-
-    persist();
-    closeModal();
-    activeTab = 'stock';
-    stockSubTab = 'items';
-    renderApp();
-    showToast(`Merged ${incomingItems.length} item(s) safely into inventory!`);
-  };
-}
-
-function handleStockSyncFileObject(file) {
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      if (parsed && parsed.type === 'tideline_stock_sync' && Array.isArray(parsed.items)) {
-        openStockMergeModal(parsed, file.name);
-        return;
-      }
-      if (parsed && Array.isArray(parsed.p)) {
-        const converted = {
-          type: 'tideline_stock_sync',
-          partner: (parsed.s && parsed.s.shop ? parsed.s.shop : file.name),
-          items: parsed.p.filter(i => (+i.stock || 0) > 0).map(i => ({ name: i.name, cat: i.cat, unit: i.unit, qty: i.stock, cost: i.cost, price: i.price }))
-        };
-        openStockMergeModal(converted, file.name);
-        return;
-      }
-      throw new Error('Invalid stock sync file');
-    } catch (_) {
-      showToast('Invalid stock sync JSON file.');
-    }
-  };
-  reader.readAsText(file);
-}
-
 /* RECEIPT MODAL (PRINT + PDF + PNG + WHATSAPP) */
 function normalizePhone(raw) {
   let digits = String(raw || '').replace(/\D/g, '');
@@ -4392,13 +3939,20 @@ function openProductModal(prodId) {
   $('#modalBackdrop').innerHTML = `
     <div class="modal-box" style="max-width:560px" role="dialog" aria-modal="true">
       <h3 class="panel-title">${isEdit ? 'Edit Seafood Item' : 'Add New Seafood Item'}</h3>
+      <datalist id="itemNameSuggestions">
+        ${(() => {
+          const u = getItemUsageMap();
+          return [...db.p].sort((a, b) => (u[String(b.id)] || 0) - (u[String(a.id)] || 0))
+            .map(i => `<option value="${esc(i.name)}"></option>`).join('');
+        })()}
+      </datalist>
       <datalist id="catSuggestions">
         ${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}
       </datalist>
       <div class="form-grid">
         <div class="field">
           <label for="pName">Item Name</label>
-          <input id="pName" type="text" placeholder="e.g. Rahu, Surmai, Pomfret" value="${esc(editing.name || '')}">
+          <input id="pName" type="text" list="itemNameSuggestions" placeholder="e.g. Rahu, Surmai, Pomfret" value="${esc(editing.name || '')}">
         </div>
         <div class="field">
           <label for="pCat">Category</label>
@@ -4423,6 +3977,10 @@ function openProductModal(prodId) {
           <label for="pStock">${isEdit ? 'Current Stock' : 'Opening Stock'}</label>
           <input id="pStock" type="number" step="any" value="${esc(editing.stock ?? '')}">
         </div>
+        <div class="field" style="grid-column:1/-1">
+          <label for="pAddedBy">Added By (Optional)</label>
+          <input id="pAddedBy" type="text" placeholder="Name (optional)" value="${esc(editing.addedBy || getLastActor())}">
+        </div>
       </div>
       <div class="hstack" style="margin-top:12px">
         <button type="button" class="btn btn-dark grow" id="btnModalSaveProd">${isEdit ? 'Update Item' : 'Save Item'}</button>
@@ -4444,8 +4002,6 @@ function renderStockView() {
   const outCount = db.p.filter(i => i.stock <= 0).length;
   const totalStockVal = round2(sumBy(db.p, i => i.cost * Math.max(0, i.stock)));
 
-  const pendingCount = Array.isArray(db.pendingSync) ? db.pendingSync.length : 0;
-
   const subtabsHtml = `
     <div class="subtabs">
       <button type="button" class="subtab-btn ${stockSubTab === 'items' ? 'active' : ''}" data-stock-tab="items">Items & Rates (${db.p.length})</button>
@@ -4461,7 +4017,6 @@ function renderStockView() {
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-open-add-prod>+ Add Item</button>
-        <button type="button" class="btn btn-primary" data-tab="sync">${ICONS.share} Stock Sync${pendingCount ? ' (' + pendingCount + ')' : ''}</button>
         <div class="dropdown-wrap">
           <button type="button" class="btn" data-toggle-menu="stockExportMenu">${ICONS.download} Export ▾</button>
           <div class="dropdown-menu" id="stockExportMenu">
@@ -4482,7 +4037,7 @@ function renderStockView() {
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Date</th><th>Item</th><th>Qty Lost</th><th>Cost Loss</th><th>Reason</th></tr>
+              <tr><th>Date</th><th>Item</th><th>Qty Lost</th><th>Cost Loss</th><th>Reason</th><th>Recorded By</th></tr>
             </thead>
             <tbody>
               ${db.waste.slice().reverse().map(w => `
@@ -4492,8 +4047,9 @@ function renderStockView() {
                   <td>${w.qty}</td>
                   <td style="color:var(--bad);font-weight:700">${fmtMoney(w.loss)}</td>
                   <td>${esc(w.reason)}</td>
+                  <td>${esc(w.addedBy || '—')}</td>
                 </tr>
-              `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No wastage recorded yet.</td></tr>'}
+              `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">No wastage recorded yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -4550,6 +4106,7 @@ function renderStockView() {
               <th>Avg Cost</th>
               <th>Margin</th>
               <th>Stock</th>
+              <th>Added By &amp; Date</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -4587,6 +4144,10 @@ function renderStockTableRows() {
         <td style="color:${marginAmt >= 0 ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${fmtMoney(marginAmt)} <small style="color:var(--muted)">(${marginPct}%)</small></td>
         <td><span class="stock-chip ${state}" style="margin:0">${fmtQty(item.unit, item.stock)}</span></td>
         <td>
+          ${item.addedBy ? `<b>${esc(item.addedBy)}</b>` : ''}
+          <div style="font-size:11px;color:var(--muted)">${item.addedAt ? esc(new Date(item.addedAt).toLocaleString()) : '—'}</div>
+        </td>
+        <td>
           <div class="hstack" style="gap:5px;flex-wrap:nowrap">
             <button type="button" class="btn btn-primary btn-sm" data-rcv="${item.id}">+ Stock</button>
             <button type="button" class="btn btn-sm" data-waste="${item.id}">Waste</button>
@@ -4596,7 +4157,7 @@ function renderStockTableRows() {
         </td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">No matching items found.</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No matching items found.</td></tr>';
 }
 
 function saveProductForm(fromModal) {
@@ -4607,13 +4168,17 @@ function saveProductForm(fromModal) {
     return;
   }
 
+  const addedBy = $('#pAddedBy') ? $('#pAddedBy').value.trim() : '';
+  setLastActor(addedBy);
   const payload = {
     name,
     cat: $('#pCat').value.trim() || 'General',
     unit: $('#pUnit').value,
     price: Math.max(0, +rawPrice || 0),
     cost: Math.max(0, +$('#pCost').value || 0),
-    stock: round2(+$('#pStock').value || 0)
+    stock: round2(+$('#pStock').value || 0),
+    addedBy,
+    addedAt: new Date().toISOString()
   };
 
   if (editingProdId) {
@@ -4621,9 +4186,6 @@ function saveProductForm(fromModal) {
     if (target) Object.assign(target, payload);
   } else {
     db.p.push({ id: Date.now(), ...payload });
-    if (payload.stock > 0) {
-      addPendingSyncItem({ ...payload, qty: payload.stock });
-    }
   }
 
   editingProdId = null;
@@ -4631,89 +4193,6 @@ function saveProductForm(fromModal) {
   if (fromModal) closeModal();
   showToast('Inventory updated.');
   renderApp();
-}
-
-/* 2B. DEDICATED PARTNER STOCK SYNC TAB */
-function renderStockSyncView() {
-  const syncLogs = Array.isArray(db.syncLogs) ? db.syncLogs : [];
-  const pending = Array.isArray(db.pendingSync) ? db.pendingSync : [];
-  const totalMergedQty = round2(sumBy(syncLogs, l => l.totalQty || 0));
-
-  $('#viewRoot').innerHTML = `
-    <div class="page-header">
-      <div>
-        <h2>Partner Stock Sync</h2>
-        <p class="page-sub">Send farm purchases from partner mobile & merge into main shop safely with Weighted Average Costing.</p>
-      </div>
-      <div class="action-toolbar">
-        <button type="button" class="btn btn-dark" data-export-stock-sync>${ICONS.share} Export Stock File${pending.length ? ' (' + pending.length + ')' : ''}</button>
-        <button type="button" class="btn btn-primary" data-import-stock-sync>${ICONS.upload} Import Partner Stock</button>
-        <input id="stockSyncFileInput" type="file" accept=".json,application/json" hidden>
-      </div>
-    </div>
-
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Pending Dispatch Items</span>
-        <div class="kpi-value" style="color:${pending.length ? 'var(--brand)' : 'var(--muted)'}">${pending.length}</div>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Total Syncs Merged</span>
-        <div class="kpi-value">${syncLogs.length}</div>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Total Stock Merged</span>
-        <div class="kpi-value" style="color:var(--ok)">${totalMergedQty}</div>
-      </div>
-    </div>
-
-
-    <div class="vault-grid">
-      <div class="vault-card">
-        <div class="vault-card-head">
-          <div class="vault-ico">${ICONS.share}</div>
-          <div>
-            <h3>1. Send From Farm / Partner</h3>
-            <p>Partner adds new fish purchases (e.g. 20 kg Rahu @ PKR 110) and shares a compact <b>.json</b> stock file via WhatsApp.</p>
-          </div>
-        </div>
-        <div class="page-sub">Pending in batch: <b>${pending.length ? pending.map(x => `${esc(x.name)} (${x.qty} ${esc(x.unit)})`).join(', ') : 'None yet (you can still add items in export window)'}</b></div>
-        <div class="hstack" style="flex-wrap:wrap">
-          <button type="button" class="btn btn-dark grow" data-export-stock-sync>${ICONS.share} Prepare & Send Stock File</button>
-        </div>
-      </div>
-
-      <div class="vault-card">
-        <div class="vault-card-head">
-          <div class="vault-ico" style="background:var(--ok-bg);color:var(--ok)">${ICONS.upload}</div>
-          <div>
-            <h3>2. Merge Into Main Shop</h3>
-            <p>Existing shop items, sales & customers stay 100% safe. Quantities add up and costs blend automatically (e.g. 50@100 + 20@110 → 70@102.86).</p>
-          </div>
-        </div>
-        <div class="drop-zone" id="stockSyncDropZone" data-import-stock-sync role="button" tabindex="0" style="padding:14px">
-          <b>Tap to select Partner Stock .json</b> or drag & drop here
-        </div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3 class="panel-title">Partner Merge History</h3>
-      ${syncLogs.length ? syncLogs.slice().reverse().map(l => `
-        <div class="line-row" style="align-items:flex-start">
-          <div class="line-main" style="cursor:default">
-            <div class="line-title">${esc(l.partner || 'Partner')} · <span class="cat-badge">${esc(l.costMode === 'latest' ? 'Latest Cost' : (l.costMode === 'keep' ? 'Keep Old' : 'Weighted Avg'))}</span></div>
-            <div class="line-sub">${esc(new Date(l.date).toLocaleString())}</div>
-            <div class="line-sub" style="margin-top:3px;color:var(--ink-secondary)">${esc(l.summary || '—')}</div>
-          </div>
-          <div style="text-align:right;flex-shrink:0">
-            <b style="color:var(--ok)">+${l.totalQty}</b>
-            <div class="line-sub">${l.itemCount} item(s)</div>
-          </div>
-        </div>
-      `).join('') : '<div style="text-align:center;color:var(--muted);padding:20px">No partner stock imports merged yet. Use <b>Import Partner Stock</b> above when your partner sends a stock file.</div>'}
-    </div>
-  `;
 }
 
 /* 3. CUSTOMER CREDIT LEDGER */
@@ -4761,6 +4240,7 @@ function renderCustomersView() {
               <th>Customer</th>
               <th>Phone / WhatsApp</th>
               <th>Balance Due</th>
+              <th>Added By &amp; Date</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -4771,6 +4251,10 @@ function renderCustomersView() {
                 <td>${esc(c.phone || '—')}</td>
                 <td style="font-weight:700;color:${(c.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(c.bal || 0)}</td>
                 <td>
+                  ${c.addedBy ? `<b>${esc(c.addedBy)}</b>` : ''}
+                  <div style="font-size:11px;color:var(--muted)">${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</div>
+                </td>
+                <td>
                   <div class="hstack" style="gap:6px">
                     <button type="button" class="btn btn-primary btn-sm" data-pay-cust="${c.id}">Record Payment</button>
                     <button type="button" class="btn btn-sm" data-ledger-cust="${c.id}">Statement</button>
@@ -4778,7 +4262,7 @@ function renderCustomersView() {
                   </div>
                 </td>
               </tr>
-            `).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">No customers added yet.</td></tr>'}
+            `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No customers added yet.</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -5035,17 +4519,18 @@ function renderReportsView() {
         <h3 class="panel-title">Recent Daily Expenses</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr></thead>
+            <thead><tr><th>Date</th><th>Category</th><th>Note</th><th>Added By</th><th>Amount</th><th></th></tr></thead>
             <tbody>
               ${db.expenses.slice().reverse().slice(0, 10).map(ex => `
                 <tr>
-                  <td>${esc(new Date(ex.date).toLocaleDateString())}</td>
+                  <td>${esc(new Date(ex.date).toLocaleString())}</td>
                   <td><span class="cat-badge">${esc(ex.cat)}</span></td>
                   <td>${esc(ex.note || '—')}</td>
+                  <td>${esc(ex.addedBy || '—')}</td>
                   <td style="color:var(--bad);font-weight:700">${fmtMoney(ex.amt)}</td>
                   <td><button type="button" class="btn btn-danger btn-sm" data-del-expense="${ex.id}" aria-label="Delete expense">${ICONS.trash}</button></td>
                 </tr>
-              `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">No expenses recorded yet.</td></tr>'}
+              `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">No expenses recorded yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -5083,49 +4568,24 @@ function renderVaultView() {
     </div>
 
     <div class="panel cloud-panel" id="cloudPanel">
-      <div class="cloud-head">
+      <div class="cloud-head" style="margin-bottom:10px">
         <div class="cloud-title">
           <span class="cloud-ico">${ICONS.share}</span>
           <div>
-            <h3>Cloud Sync · Multi-Device</h3>
-            <p>Offline billing stays local. When internet is available, data syncs encrypted to your Supabase server and restores on any device.</p>
+            <h3>Cloud Sync</h3>
+            <p>ON karne par data 3 second mein auto server par upload hoga. OFF karne par data server par nahi jayega.</p>
           </div>
         </div>
         <span class="cloud-status ${cloudStatusClass()}" id="cloudStatusPill">${cloudStatusLabel()}</span>
       </div>
 
-      <div class="form-grid cloud-form">
-        <div class="field">
-          <label for="cloudUrl">Supabase Project URL</label>
-          <input id="cloudUrl" type="url" placeholder="https://xxxx.supabase.co" value="${esc(cloudCfg.url || '')}">
-        </div>
-        <div class="field">
-          <label for="cloudAnon">Supabase Anon Key</label>
-          <input id="cloudAnon" type="password" placeholder="eyJhbGciOi..." value="${esc(cloudCfg.anon || '')}">
-        </div>
-        <div class="field">
-          <label for="cloudShop">Shop Sync ID</label>
-          <input id="cloudShop" type="text" placeholder="e.g. tideline-kotaddu" value="${esc(cloudCfg.shopId || '')}">
-        </div>
-        <div class="field">
-          <label for="cloudPass">Sync Passphrase</label>
-          <input id="cloudPass" type="password" placeholder="Same passphrase on every device" value="${esc(cloudCfg.pass || '')}">
-        </div>
+      <div class="cloud-toggle-wrap">
+        <span class="cloud-toggle-label">Auto Server Upload</span>
+        <button type="button" id="cloudToggleBtn" class="cloud-toggle-btn ${cloudCfg.enabled ? 'on' : ''}" data-cloud-toggle aria-pressed="${cloudCfg.enabled ? 'true' : 'false'}">
+          <span class="sw-track"><span class="sw-thumb"></span></span>
+          <span class="sw-text">${cloudCfg.enabled ? 'ON' : 'OFF'}</span>
+        </button>
       </div>
-
-      <div class="cloud-actions">
-        <button type="button" class="btn btn-primary" data-cloud-connect>${ICONS.disk} Save & Sync Now</button>
-        <button type="button" class="btn" data-cloud-push>${ICONS.upload} Push This Device</button>
-        <button type="button" class="btn" data-cloud-pull>${ICONS.download} Pull From Cloud</button>
-        <button type="button" class="btn btn-danger" data-cloud-disconnect>Disconnect</button>
-      </div>
-
-      <div class="cloud-meta" id="cloudMeta">
-        <span>Status: <b>${cloudCfg.url ? (navigator.onLine ? 'Online' : 'Offline — will sync later') : 'Local only'}</b></span>
-        <span>Last sync: <b>${esc(cloudCfg.lastSync ? new Date(cloudCfg.lastSync).toLocaleString() : 'Never')}</b></span>
-        <span>Pending local changes: <b>${db.sync && db.sync.dirty ? 'Yes' : 'No'}</b></span>
-      </div>
-      <p class="cloud-note">Data is encrypted on this device with your passphrase before upload. Keep the passphrase safe — without it cloud data cannot be restored. First create the table using the provided SQL file. On a new device, enter the same details and press <b>Pull From Cloud</b>.</p>
     </div>
 
     <div class="vault-grid">
@@ -5301,10 +4761,6 @@ function handleBackupFileObject(file) {
   reader.onload = () => {
     try {
       const parsed = JSON.parse(reader.result);
-      if (parsed && parsed.type === 'tideline_stock_sync' && Array.isArray(parsed.items)) {
-        openStockMergeModal(parsed, file.name);
-        return;
-      }
       if (!parsed || typeof parsed !== 'object' || !parsed.s || !Array.isArray(parsed.p) || !Array.isArray(parsed.sales)) {
         throw new Error('Invalid backup structure');
       }
@@ -5331,28 +4787,20 @@ function handleBackupFileObject(file) {
 
 /* ACTION DISPATCHER */
 const ACTIONS = {
-  'cloud-connect': async () => {
-    readCloudForm();
-    if (!cloudConfigured()) { showToast('URL, anon key, shop ID aur passphrase zaroori hain.'); return; }
-    cloudSetStatus('Connecting…', 'busy');
-    await cloudPush(false);
-    updateCloudMeta();
-  },
-  'cloud-push': async () => {
-    readCloudForm();
-    if (!cloudConfigured()) { showToast('Cloud settings complete karein.'); return; }
-    await cloudPush(false);
-  },
-  'cloud-pull': async () => {
-    readCloudForm();
-    if (!cloudConfigured()) { showToast('Cloud settings complete karein.'); return; }
-    await cloudPull(false);
-  },
-  'cloud-disconnect': () => {
-    try { localStorage.removeItem(CLOUD_CFG_KEY); } catch (_) {}
-    cloudCfg = {};
-    renderVaultView();
-    showToast('Cloud sync disconnected. Local data safe hai.');
+  'cloud-toggle': () => {
+    const nextEnabled = !cloudCfg.enabled;
+    saveCloudCfg({ enabled: nextEnabled, lastError: '' });
+    if (nextEnabled) {
+      cloudLastStatus = { text: 'Syncing in 3s…', kind: 'busy' };
+      updateCloudToggleUi();
+      scheduleCloudSync(true);
+      showToast('Cloud Sync ON — data 3 sec mein server par upload hoga.');
+    } else {
+      clearTimeout(cloudTimer);
+      cloudLastStatus = { text: 'OFF', kind: 'off' };
+      updateCloudToggleUi();
+      showToast('Cloud Sync OFF — ab data server par nahi jayega.');
+    }
   },
   tab: val => {
     activeTab = val;
@@ -5454,14 +4902,17 @@ const ACTIONS = {
       'Quick Add Customer',
       [
         ['name', 'Customer Name', 'text', ''],
-        ['phone', 'Phone / WhatsApp', 'tel', '']
+        ['phone', 'Phone / WhatsApp', 'tel', ''],
+        ['addedBy', 'Added By (Optional)', 'text', getLastActor()]
       ],
       vals => {
         if (!vals.name) {
           showToast('Customer name is required.');
           return false;
         }
-        const newCust = { id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0 };
+        const actor = (vals.addedBy || '').trim();
+        setLastActor(actor);
+        const newCust = { id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, addedBy: actor, addedAt: new Date().toISOString() };
         db.c.push(newCust);
         checkoutUi.cid = String(newCust.id);
         persist();
@@ -5534,14 +4985,6 @@ const ACTIONS = {
   checkout: processCheckout,
   'open-drawer': () => setBillDrawer(true),
   'close-drawer': () => setBillDrawer(false),
-  'export-stock-sync': openExportStockSyncModal,
-  'import-stock-sync': () => {
-    const inp = $('#stockSyncFileInput');
-    if (inp) {
-      inp.value = '';
-      inp.click();
-    }
-  },
   close: closeModal,
   print: () => window.print(),
   'wa-share': shareReceiptOnWhatsApp,
@@ -5597,6 +5040,7 @@ const ACTIONS = {
       [
         ['qty', `Quantity Received (${prod.unit})`, 'number', ''],
         ['cost', `Purchase Cost per ${prod.unit}`, 'number', prod.cost],
+        ['addedBy', 'Added By (Optional)', 'text', getLastActor()],
         ['sup', 'Supplier / Boat / Mandi (Optional)', 'text', '']
       ],
       vals => {
@@ -5606,18 +5050,14 @@ const ACTIONS = {
           showToast('Enter received quantity.');
           return false;
         }
+        const actor = (vals.addedBy || '').trim();
+        setLastActor(actor);
         const prevStock = Math.max(0, prod.stock);
         const totalStock = prevStock + qty;
         prod.cost = round2(((prevStock * prod.cost) + (qty * cost)) / totalStock);
         prod.stock = round2(prod.stock + qty);
-        addPendingSyncItem({
-          name: prod.name,
-          cat: prod.cat,
-          unit: prod.unit,
-          qty: round2(qty),
-          cost,
-          price: prod.price
-        });
+        prod.addedBy = actor;
+        prod.addedAt = new Date().toISOString();
         persist();
         renderApp();
         showToast('Stock added (Weighted Avg Cost updated).');
@@ -5632,7 +5072,8 @@ const ACTIONS = {
       `Record Wastage · ${prod.name}`,
       [
         ['qty', `Quantity Lost (${prod.unit})`, 'number', ''],
-        ['reason', 'Reason', 'select', 'Spoilage', ['Spoilage', 'Ice Melt / Shrinkage', 'Trimming Loss', 'Damaged', 'Other']]
+        ['reason', 'Reason', 'select', 'Spoilage', ['Spoilage', 'Ice Melt / Shrinkage', 'Trimming Loss', 'Damaged', 'Other']],
+        ['addedBy', 'Recorded By (Optional)', 'text', getLastActor()]
       ],
       vals => {
         const qty = +vals.qty;
@@ -5640,6 +5081,8 @@ const ACTIONS = {
           showToast('Enter a valid quantity within available stock.');
           return false;
         }
+        const actor = (vals.addedBy || '').trim();
+        setLastActor(actor);
         prod.stock = round2(prod.stock - qty);
         db.waste.push({
           id: Date.now(),
@@ -5648,7 +5091,8 @@ const ACTIONS = {
           name: prod.name,
           qty: round2(qty),
           loss: round2(qty * prod.cost),
-          reason: vals.reason || 'Spoilage'
+          reason: vals.reason || 'Spoilage',
+          addedBy: actor
         });
         persist();
         renderApp();
@@ -5662,18 +5106,23 @@ const ACTIONS = {
       'New Customer',
       [
         ['name', 'Customer Name', 'text', ''],
-        ['phone', 'Phone / WhatsApp Number', 'tel', '']
+        ['phone', 'Phone / WhatsApp Number', 'tel', ''],
+        ['addedBy', 'Added By (Optional)', 'text', getLastActor()]
       ],
       vals => {
         if (!vals.name) {
           showToast('Customer name is required.');
           return false;
         }
+        const actor = (vals.addedBy || '').trim();
+        setLastActor(actor);
         db.c.push({
           id: Date.now(),
           name: vals.name,
           phone: vals.phone || '',
-          bal: 0
+          bal: 0,
+          addedBy: actor,
+          addedAt: new Date().toISOString()
         });
         persist();
         renderCustomersView();
@@ -5776,6 +5225,7 @@ const ACTIONS = {
       [
         ['cat', 'Category', 'select', 'Ice & Cooling', ['Ice & Cooling', 'Bags & Packing', 'Staff Wages', 'Transport / Fuel', 'Rent & Utilities', 'Other']],
         ['amt', `Amount (${db.s.cur.trim() || 'Amt'})`, 'number', ''],
+        ['addedBy', 'Added By (Optional)', 'text', getLastActor()],
         ['note', 'Description (Optional)', 'text', '']
       ],
       vals => {
@@ -5784,11 +5234,14 @@ const ACTIONS = {
           showToast('Enter a valid expense amount.');
           return false;
         }
+        const actor = (vals.addedBy || '').trim();
+        setLastActor(actor);
         db.expenses.push({
           id: Date.now(),
           date: new Date().toISOString(),
           cat: vals.cat || 'Other',
           amt: round2(amt),
+          addedBy: actor,
           note: vals.note || ''
         });
         persist();
@@ -5953,7 +5406,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const actionEl = e.target.closest('button,[data-edit-line],[data-add],[data-import-json],[data-import-stock-sync]');
+  const actionEl = e.target.closest('button,[data-edit-line],[data-add],[data-import-json]');
   if (!actionEl) return;
 
   for (const attr of actionEl.attributes) {
@@ -5967,7 +5420,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('dragover', e => {
-  const dz = e.target.closest('#backupDropZone,#stockSyncDropZone');
+  const dz = e.target.closest('#backupDropZone');
   if (dz) {
     e.preventDefault();
     dz.classList.add('dragover');
@@ -5975,20 +5428,17 @@ document.addEventListener('dragover', e => {
 });
 
 document.addEventListener('dragleave', e => {
-  const dz = e.target.closest('#backupDropZone,#stockSyncDropZone');
+  const dz = e.target.closest('#backupDropZone');
   if (dz) dz.classList.remove('dragover');
 });
 
 document.addEventListener('drop', e => {
-  const dz = e.target.closest('#backupDropZone,#stockSyncDropZone');
+  const dz = e.target.closest('#backupDropZone');
   if (dz) {
     e.preventDefault();
     dz.classList.remove('dragover');
     const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) {
-      if (dz.id === 'stockSyncDropZone') handleStockSyncFileObject(file);
-      else handleBackupFileObject(file);
-    }
+    if (file) handleBackupFileObject(file);
   }
 });
 
@@ -6054,9 +5504,6 @@ document.addEventListener('change', e => {
   if (target.id === 'backupFileInput') {
     const file = target.files && target.files[0];
     handleBackupFileObject(file);
-  } else if (target.id === 'stockSyncFileInput') {
-    const file = target.files && target.files[0];
-    handleStockSyncFileObject(file);
   }
 });
 
@@ -6124,3 +5571,4 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
 </script>
 </body>
 </html>
+```
