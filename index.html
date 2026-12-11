@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1626">
-<meta name="description" content="TideLine POS Pro — fast, offline-first point of sale for seafood and fish markets. Billing, inventory, credit ledger, analytics and backups.">
+<meta name="description" content="Fish POS — fast, offline-first point of sale for seafood and fish markets. Billing, inventory, credit ledger, analytics and backups.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b5b66'/%3E%3Cpath d='M14 32c5-8 13-13 22-13 9 0 15 6 17 13-2 7-8 13-17 13-9 0-17-5-22-13Z' fill='none' stroke='%23f7e7bf' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='43' cy='28' r='2.4' fill='%23f7e7bf'/%3E%3C/svg%3E">
-<title>TideLine POS Pro — Seafood & Fish Market Enterprise</title>
+<title>Fish POS — Seafood & Fish Market Enterprise</title>
 <style>
 :root {
   --bg: #f6f7f9;
@@ -1941,19 +1941,42 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 
 /* === FINAL PRINT / VIEWER SAFETY === */
 @media print{
-  html,body{background:#fff!important}
+  html,body{background:#fff!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
   .app-shell{display:flex!important}
   .sidebar,.topbar,.mobile-bill-bar,#toastBar,.no-print{display:none!important}
   .workspace{display:block!important;width:100%!important}
   .workspace-inner{max-width:none!important;padding:0!important}
   body:not(.printing-receipt) #modalBackdrop{display:none!important}
-  body.printing-receipt .workspace{display:none!important}
-  body.printing-receipt #modalBackdrop{position:static!important;display:block!important;background:none!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-  body.printing-receipt .modal-box{width:80mm!important;max-height:none!important;padding:0!important;box-shadow:none!important;border:0!important;border-radius:0!important}
+  body.printing-receipt .app-shell{display:none!important}
+  body.printing-receipt #modalBackdrop{
+    position:static!important;
+    display:flex!important;
+    justify-content:center!important;
+    align-items:flex-start!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    background:none!important;
+    padding:8mm 0!important;
+    margin:0!important;
+    overflow:visible!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  body.printing-receipt .modal-box{
+    width:82mm!important;
+    max-width:82mm!important;
+    max-height:none!important;
+    margin:0 auto!important;
+    padding:12px!important;
+    box-shadow:none!important;
+    border:1px solid #cbd5e1!important;
+    border-radius:6px!important;
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
   body.printing-receipt .receipt-paper{border:0!important;padding:0!important;margin:0!important}
-  @page{size:auto;margin:12mm}
-  body.printing-receipt{page:receipt}
-  @page receipt{size:80mm auto;margin:3mm}
+  @page{size:A4 portrait;margin:8mm}
 }
 
 /* === MOBILE ENFORCEMENT === */
@@ -2229,6 +2252,600 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
   .cloud-actions .btn{flex:1 1 100%;width:100%}
   .cloud-status{margin-left:auto}
 }
+
+/* Notification & Auto-Backup UI */
+.notif-btn{position:relative}
+.notif-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;line-height:1;animation:notifPulse 1.8s infinite}
+@keyframes notifPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}50%{box-shadow:0 0 0 5px rgba(220,38,38,0)}}
+.notif-row-new{background:#fefce8!important;border-color:#fde047!important}
+.notif-new-tag{display:inline-block;padding:1px 6px;border-radius:4px;background:#dc2626;color:#fff;font-size:9.5px;font-weight:800;letter-spacing:.04em;margin-left:5px}
+.autobackup-panel{background:linear-gradient(180deg,#ffffff,#f7fbf9);border:1px solid #d1e7dd;border-top:3px solid #047857}
+.autobackup-meta{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11.5px;color:var(--muted);padding:10px 12px;border:1px solid #e2ece7;border-radius:9px;background:#fbfdfc;margin-top:10px}
+.autobackup-meta b{color:var(--ink-secondary)}
+
+
+/* === VVIP EXECUTIVE THEME, STRICT NO-OVERFLOW & POS HEADER === */
+:root{
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --surface-subtle:#f8fafc;
+  --surface-tint:#ecfdf5;
+  --border:#e2e8f0;
+  --border-strong:#cbd5e1;
+  --ink:#0f172a;
+  --ink-secondary:#334155;
+  --muted:#64748b;
+  --brand:#0f3a60;
+  --brand-hover:#0a2945;
+  --brand-accent:#c59b43;
+  --brand-soft:#eff6ff;
+}
+html,body{max-width:100%;overflow-x:hidden}
+.workspace,.workspace-inner,.panel,.vault-card,.kpi-card,.bill-sidebar,.pos-catalog{min-width:0;max-width:100%}
+.page-header,.action-toolbar,.hstack,.cloud-head,.cloud-actions,.autobackup-meta,.cloud-meta{min-width:0;max-width:100%}
+.topbar.vvip-pos-bar{
+  background:linear-gradient(135deg,#0b192c 0%,#122b49 100%);
+  border-bottom:2px solid rgba(197,155,67,.45);
+  color:#f8fafc;
+  padding:11px 24px;
+  box-shadow:0 8px 24px rgba(11,25,44,.14);
+}
+.topbar.vvip-pos-bar .topbar-title{color:#ffffff;font-size:16.5px;letter-spacing:.01em}
+.topbar.vvip-pos-bar .status-pill{
+  background:rgba(255,255,255,.09);
+  border-color:rgba(255,255,255,.16);
+  color:#e2e8f0;
+}
+.topbar.vvip-pos-bar .status-pill.ok{
+  background:rgba(16,185,129,.18);
+  border-color:rgba(110,231,183,.38);
+  color:#a7f3d0;
+}
+.topbar.vvip-pos-bar .notif-btn{
+  background:rgba(255,255,255,.10);
+  border-color:rgba(255,255,255,.22);
+  color:#ffffff;
+}
+.topbar.vvip-pos-bar .notif-btn:hover{
+  background:rgba(255,255,255,.18);
+  border-color:rgba(197,155,67,.65);
+  color:#ffffff;
+}
+.topbar.vvip-pos-bar .notif-btn.btn-warn{
+  background:rgba(245,158,11,.22);
+  border-color:rgba(251,191,36,.55);
+  color:#fef3c7;
+}
+.topbar.vvip-pos-bar.hidden-bar{display:none!important}
+@media(max-width:780px){
+  .topbar.vvip-pos-bar{
+    padding:9px 12px!important;
+    gap:8px!important;
+    flex-wrap:wrap!important;
+  }
+  .topbar.vvip-pos-bar .topbar-left{flex:1 1 auto;min-width:0}
+  .topbar.vvip-pos-bar .topbar-right{gap:6px;flex-wrap:nowrap;flex-shrink:0}
+  .topbar.vvip-pos-bar .btn-sm{padding:5px 9px;font-size:11px;min-height:29px}
+  .topbar.vvip-pos-bar .status-pill{padding:4px 9px;font-size:10.5px}
+  .page-header{flex-direction:column;align-items:flex-start;gap:10px}
+  .action-toolbar{width:100%;display:flex;flex-wrap:wrap;gap:7px}
+  .action-toolbar .btn,.action-toolbar .dropdown-wrap{flex:1 1 auto;min-width:0}
+  .action-toolbar .dropdown-wrap .btn{width:100%}
+  .cloud-toggle-wrap{flex-wrap:wrap}
+  .snap-row{flex-wrap:wrap}
+}
+
+
+/* === ULTRASONIC PRECISION PRO THEME === */
+:root{
+  --bg:#f3f6fc;
+  --surface:#ffffff;
+  --surface-subtle:#f8faff;
+  --surface-tint:#eff6ff;
+  --border:#e4e9f2;
+  --border-strong:#cfd8e6;
+  --ink:#090d16;
+  --ink-secondary:#334155;
+  --muted:#64748b;
+  --brand:#2563eb;
+  --brand-hover:#1d4ed8;
+  --brand-accent:#06b6d4;
+  --brand-soft:#eff6ff;
+  --nav-bg:#090d16;
+  --nav-hover:#131b2e;
+  --nav-active:#162038;
+  --ok:#059669;
+  --ok-bg:#ecfdf5;
+  --ok-border:#a7f3d0;
+  --warn:#d97706;
+  --warn-bg:#fffbeb;
+  --warn-border:#fde68a;
+  --bad:#e11d48;
+  --bad-bg:#fff1f2;
+  --bad-border:#fecdd3;
+}
+body{
+  background:
+    radial-gradient(960px 420px at 85% -10%, rgba(37,99,235,.07), transparent 60%),
+    radial-gradient(820px 380px at 10% 0%, rgba(6,182,212,.06), transparent 55%),
+    #f3f6fc!important;
+  color:var(--ink)!important;
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;
+}
+.brand-title,.topbar-title,.page-header h2,.sum-line.total{
+  font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;
+  letter-spacing:-.025em!important;
+}
+
+/* Obsidian Sidebar with Electric Cyan-Cobalt Glow */
+.sidebar{
+  background:
+    radial-gradient(280px 180px at 20% 0%, rgba(37,99,235,.18), transparent 72%),
+    linear-gradient(180deg, #090d16 0%, #05080f 100%)!important;
+  border-right:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:4px 0 24px rgba(5,8,15,.18)!important;
+}
+.brand-box{border-bottom:1px solid rgba(255,255,255,.08)!important;padding-bottom:16px!important}
+.brand-mark{
+  background:linear-gradient(135deg,#2563eb 0%,#06b6d4 100%)!important;
+  color:#ffffff!important;
+  box-shadow:0 0 20px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.35)!important;
+  border-radius:11px!important;
+}
+.brand-shop{color:#94a3b8!important}
+.nav-btn{
+  border-radius:10px!important;
+  border-left:0!important;
+  color:#94a3b8!important;
+  padding:10px 12px!important;
+  margin-bottom:3px;
+  transition:all .16s cubic-bezier(.2,.8,.2,1)!important;
+}
+.nav-btn:hover{
+  background:rgba(255,255,255,.06)!important;
+  color:#f8fafc!important;
+}
+.nav-btn.active{
+  background:linear-gradient(90deg, rgba(37,99,235,.26) 0%, rgba(6,182,212,.10) 100%)!important;
+  color:#ffffff!important;
+  box-shadow:inset 3px 0 0 #38bdf8, inset 0 0 0 1px rgba(56,189,248,.18)!important;
+}
+.nav-btn.active svg.ico{
+  color:#38bdf8!important;
+  filter:drop-shadow(0 0 8px rgba(56,189,248,.55))!important;
+}
+.nav-badge{background:rgba(255,255,255,.14)!important;color:#fff!important}
+.nav-badge.warn{background:linear-gradient(135deg,#f59e0b,#f97316)!important;color:#090d16!important}
+.sidebar-footer{border-top:1px solid rgba(255,255,255,.08)!important}
+.shift-pill{
+  background:rgba(255,255,255,.04)!important;
+  border:1px solid rgba(255,255,255,.09)!important;
+  color:#e2e8f0!important;
+  border-radius:10px!important;
+}
+
+/* Ultrasonic POS Top Command Bar */
+.topbar.vvip-pos-bar{
+  background:linear-gradient(90deg, #090d16 0%, #0f172a 55%, #090d16 100%)!important;
+  border-bottom:0!important;
+  position:sticky;top:0;z-index:25;
+  box-shadow:0 8px 28px rgba(9,13,22,.18)!important;
+}
+.topbar.vvip-pos-bar::after{
+  content:"";
+  position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:linear-gradient(90deg,#2563eb 0%,#38bdf8 50%,#4f46e5 100%);
+}
+.topbar.vvip-pos-bar .topbar-title{color:#ffffff!important;font-weight:800!important;font-size:16px!important}
+.topbar.vvip-pos-bar .status-pill{
+  background:rgba(255,255,255,.07)!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  color:#cbd5e1!important;
+}
+.topbar.vvip-pos-bar .status-pill.ok{
+  background:rgba(16,185,129,.14)!important;
+  border-color:rgba(52,211,153,.38)!important;
+  color:#6ee7b7!important;
+}
+.topbar.vvip-pos-bar .notif-btn{
+  background:rgba(37,99,235,.18)!important;
+  border:1px solid rgba(56,189,248,.35)!important;
+  color:#e0f2fe!important;
+}
+.topbar.vvip-pos-bar .notif-btn:hover{
+  background:rgba(37,99,235,.32)!important;
+  border-color:#38bdf8!important;
+  color:#ffffff!important;
+}
+.topbar.vvip-pos-bar .notif-btn.btn-warn{
+  background:rgba(245,158,11,.20)!important;
+  border-color:rgba(251,191,36,.55)!important;
+  color:#fef3c7!important;
+}
+
+/* Crisp Precision Cards & KPIs */
+.page-header h2{color:#090d16!important;font-weight:800!important;font-size:22px!important}
+.panel,.vault-card{
+  background:#ffffff!important;
+  border:1px solid #e4e9f2!important;
+  border-radius:14px!important;
+  box-shadow:0 1px 2px rgba(9,13,22,.04), 0 8px 24px -6px rgba(9,13,22,.05)!important;
+}
+.kpi-card{
+  background:#ffffff!important;
+  border:1px solid #e4e9f2!important;
+  border-left:0!important;
+  border-top:3px solid #2563eb!important;
+  border-radius:14px!important;
+  box-shadow:0 1px 2px rgba(9,13,22,.04), 0 8px 24px -6px rgba(9,13,22,.05)!important;
+}
+.kpi-card:nth-child(2){border-top-color:#06b6d4!important}
+.kpi-card:nth-child(3){border-top-color:#4f46e5!important}
+.kpi-card:nth-child(4){border-top-color:#10b981!important}
+.kpi-value{color:#090d16!important;font-weight:800!important}
+
+/* High-Craft Buttons */
+.btn{
+  background:#ffffff!important;
+  border:1px solid #cfd8e6!important;
+  color:#1e293b!important;
+  border-radius:9px!important;
+  font-weight:600!important;
+  box-shadow:0 1px 2px rgba(9,13,22,.04)!important;
+  transition:all .15s cubic-bezier(.2,.8,.2,1)!important;
+}
+.btn:hover{
+  background:#f8faff!important;
+  border-color:#94a3b8!important;
+  color:#090d16!important;
+  transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(9,13,22,.08)!important;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%)!important;
+  border-color:#1d4ed8!important;
+  color:#ffffff!important;
+  box-shadow:0 4px 14px rgba(37,99,235,.30), inset 0 1px 0 rgba(255,255,255,.22)!important;
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg,#1d4ed8 0%,#1e40af 100%)!important;
+  border-color:#1e40af!important;
+  color:#ffffff!important;
+  box-shadow:0 6px 20px rgba(37,99,235,.38)!important;
+}
+.btn-dark{
+  background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%)!important;
+  border-color:#0f172a!important;
+  color:#ffffff!important;
+  box-shadow:0 4px 12px rgba(9,13,22,.22)!important;
+}
+.btn-dark:hover{background:linear-gradient(135deg,#1e293b 0%,#090d16 100%)!important;color:#ffffff!important}
+.btn-pdf{background:#ffffff!important;border-color:#cfd8e6!important;color:#0f172a!important}
+.btn-pdf svg.ico{color:#e11d48!important}
+.btn-pdf:hover{background:#fff1f2!important;border-color:#fda4af!important;color:#9f1239!important}
+.btn-excel{background:#ffffff!important;border-color:#cfd8e6!important;color:#0f172a!important}
+.btn-excel svg.ico{color:#059669!important}
+.btn-excel:hover{background:#ecfdf5!important;border-color:#6ee7b7!important;color:#065f46!important}
+.btn-wa{background:linear-gradient(135deg,#16a34a,#15803d)!important;border-color:#15803d!important;color:#ffffff!important}
+.btn-warn{background:#fffbeb!important;border-color:#fde68a!important;color:#b45309!important}
+.btn-danger{background:#ffffff!important;border-color:#fecdd3!important;color:#e11d48!important}
+.btn-danger:hover{background:#fff1f2!important;border-color:#fda4af!important}
+
+/* Pills, Catalog & Checkout */
+.search-field input{
+  border-radius:12px!important;
+  border:1px solid #d5deec!important;
+  background:#ffffff!important;
+  box-shadow:0 2px 10px rgba(9,13,22,.04)!important;
+}
+.search-field input:focus{
+  border-color:#2563eb!important;
+  box-shadow:0 0 0 4px rgba(37,99,235,.12)!important;
+}
+.cat-pill.active,.subtab-btn.active,.pay-seg-btn.active{
+  background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%)!important;
+  border-color:#1d4ed8!important;
+  color:#ffffff!important;
+  box-shadow:0 4px 12px rgba(37,99,235,.26)!important;
+}
+.cat-pill:hover,.subtab-btn:hover,.pay-seg-btn:hover{
+  border-color:#2563eb!important;
+  color:#2563eb!important;
+  background:#eff6ff!important;
+}
+.product-card{
+  border:1px solid #e4e9f2!important;
+  border-radius:13px!important;
+  background:#ffffff!important;
+  box-shadow:0 1px 3px rgba(9,13,22,.04)!important;
+}
+.product-card:hover{
+  border-color:#3b82f6!important;
+  box-shadow:0 14px 28px -8px rgba(37,99,235,.18)!important;
+  transform:translateY(-2px)!important;
+}
+.product-thumb{
+  background:linear-gradient(135deg,#eff6ff,#e0f2fe)!important;
+  color:#2563eb!important;
+}
+.product-price{color:#090d16!important;font-weight:800!important}
+.quick-plus{border-color:#dbe3f0!important;color:#2563eb!important;background:#f8faff!important}
+.quick-plus:hover{background:#2563eb!important;border-color:#2563eb!important;color:#ffffff!important}
+
+.bill-sidebar{
+  border:1px solid #e4e9f2!important;
+  border-top:3px solid #2563eb!important;
+  border-radius:16px!important;
+  background:#ffffff!important;
+  box-shadow:0 12px 32px -8px rgba(9,13,22,.10)!important;
+}
+.summary-box{
+  background:linear-gradient(180deg,#f8faff,#f1f5fd)!important;
+  border:1px solid #e2e8f5!important;
+}
+.sum-line.total{color:#2563eb!important;font-weight:800!important}
+.bar-fill{background:linear-gradient(180deg,#38bdf8 0%,#2563eb 100%)!important;border-radius:6px 6px 2px 2px!important}
+th{background:#f5f7fc!important;color:#475569!important}
+tbody tr:hover td{background:#f8faff!important}
+
+.cloud-panel{border-top:3px solid #2563eb!important}
+.autobackup-panel{border-top:3px solid #06b6d4!important}
+.modal-box{border-top:3px solid #2563eb!important}
+#toastBar{
+  background:linear-gradient(135deg,#0f172a,#090d16)!important;
+  border-left:3px solid #38bdf8!important;
+}
+.mobile-bill-bar.visible{
+  background:linear-gradient(90deg,#090d16 0%,#172554 100%)!important;
+  border:1px solid rgba(56,189,248,.45)!important;
+  box-shadow:0 12px 32px rgba(9,13,22,.32)!important;
+}
+@media(max-width:780px){
+  .sidebar{
+    background:rgba(9,13,22,.96)!important;
+    backdrop-filter:blur(16px)!important;
+    -webkit-backdrop-filter:blur(16px)!important;
+    border-top:1px solid rgba(56,189,248,.22)!important;
+  }
+  .nav-btn.active{
+    background:linear-gradient(180deg,rgba(37,99,235,.28),rgba(6,182,212,.14))!important;
+    color:#ffffff!important;
+    box-shadow:inset 0 0 0 1px rgba(56,189,248,.38)!important;
+  }
+  .nav-btn.active svg.ico{color:#38bdf8!important}
+}
+
+
+/* === SALES HISTORY PRO CARDS === */
+.hist-filter-bar{
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+  padding:12px 14px;margin-bottom:14px;
+  background:#f8faff;border:1px solid #e4e9f2;border-radius:12px;
+}
+.hist-card{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:14px 16px;margin-bottom:10px;
+  background:#ffffff;border:1px solid #e4e9f2;border-radius:13px;
+  box-shadow:0 1px 3px rgba(9,13,22,.04);
+  transition:border-color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+.hist-card:hover{
+  border-color:#93c5fd;
+  box-shadow:0 10px 24px -8px rgba(37,99,235,.14);
+  transform:translateY(-1px);
+}
+.hist-card-left{flex:1;min-width:0}
+.hist-card-top{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:5px}
+.inv-pill{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+  font-size:11.5px;font-weight:800;letter-spacing:.02em;
+}
+.hist-cust{font-size:14.5px;font-weight:700;color:#090d16;word-break:break-word}
+.pay-badge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  font-size:10.5px;font-weight:700;letter-spacing:.02em;
+}
+.pay-badge.cash{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.pay-badge.card{background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe}
+.pay-badge.online{background:#ecfeff;color:#0e7490;border:1px solid #a5f3fc}
+.pay-badge.credit{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.due-badge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  background:#fff1f2;color:#e11d48;border:1px solid #fecdd3;
+  font-size:10.5px;font-weight:700;
+}
+.hist-items-preview{
+  font-size:12.5px;color:#334155;margin-bottom:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hist-meta{font-size:11.5px;color:#64748b;display:flex;flex-wrap:wrap;gap:6px 14px}
+.hist-card-right{
+  display:flex;align-items:center;gap:14px;flex-shrink:0;
+}
+.hist-amt-box{text-align:right;min-width:96px}
+.hist-total{font-size:16.5px;font-weight:800;color:#090d16;font-variant-numeric:tabular-nums}
+.hist-sub-amt{font-size:11px;color:#64748b;margin-top:2px;font-variant-numeric:tabular-nums}
+.hist-actions{display:flex;gap:6px;flex-wrap:nowrap}
+@media(max-width:780px){
+  .hist-card{flex-direction:column;align-items:stretch;gap:10px;padding:13px}
+  .hist-card-right{justify-content:space-between;border-top:1px dashed #e2e8f0;padding-top:10px;flex-wrap:wrap;gap:8px}
+  .hist-amt-box{text-align:left;min-width:0}
+  .hist-actions{flex-wrap:wrap}
+}
+
+
+/* === ULTRASONIC GLASSMORPHISM UPGRADE === */
+body{
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(6,182,212,.15), transparent 62%),
+    radial-gradient(840px 480px at 14% 6%, rgba(79,70,229,.13), transparent 58%),
+    radial-gradient(700px 420px at 55% 95%, rgba(37,99,235,.10), transparent 60%),
+    #eef3fb!important;
+  background-attachment:fixed!important;
+}
+
+.sidebar{
+  background:
+    radial-gradient(280px 220px at 20% 0%, rgba(56,189,248,.22), transparent 72%),
+    radial-gradient(260px 220px at 80% 100%, rgba(99,102,241,.20), transparent 72%),
+    rgba(9,13,22,.92)!important;
+  backdrop-filter:blur(22px) saturate(1.6)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.6)!important;
+  border-right:1px solid rgba(255,255,255,.10)!important;
+}
+
+.topbar.vvip-pos-bar{
+  background:linear-gradient(90deg, rgba(9,13,22,.88) 0%, rgba(15,23,42,.86) 50%, rgba(9,13,22,.90) 100%)!important;
+  backdrop-filter:blur(20px) saturate(1.7)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.7)!important;
+  box-shadow:0 10px 32px rgba(9,13,22,.20)!important;
+}
+.topbar.vvip-pos-bar::after{
+  height:2px!important;
+  background:linear-gradient(90deg,#06b6d4 0%,#3b82f6 50%,#8b5cf6 100%)!important;
+}
+
+.panel,.vault-card,.kpi-card,.product-card,.bill-sidebar,.hist-card,.modal-box{
+  background:rgba(255,255,255,.76)!important;
+  backdrop-filter:blur(18px) saturate(1.6)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(1.6)!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:0 8px 28px -6px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.95)!important;
+}
+
+.kpi-card{
+  border-top:3px solid transparent!important;
+  background-image:linear-gradient(rgba(255,255,255,.80),rgba(255,255,255,.80)), linear-gradient(90deg,#06b6d4,#2563eb,#6366f1)!important;
+  background-origin:border-box!important;
+  background-clip:padding-box, border-box!important;
+}
+
+.product-card:hover,.hist-card:hover{
+  background:rgba(255,255,255,.92)!important;
+  border-color:rgba(56,189,248,.65)!important;
+  box-shadow:0 16px 34px -8px rgba(37,99,235,.22), 0 0 0 1px rgba(56,189,248,.25)!important;
+}
+
+.bill-sidebar{
+  background:rgba(255,255,255,.82)!important;
+  border-top:3px solid #2563eb!important;
+  box-shadow:0 18px 42px -10px rgba(15,23,42,.14), inset 0 1px 0 #ffffff!important;
+}
+
+.summary-box,.hist-filter-bar,.line-row{
+  background:rgba(241,245,253,.72)!important;
+  border:1px solid rgba(203,213,225,.65)!important;
+}
+
+.search-field input,.cat-pill,.subtab-btn,.pay-seg-btn,.btn{
+  background:rgba(255,255,255,.82)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  border-color:rgba(203,213,225,.82)!important;
+}
+
+.btn-primary,.cat-pill.active,.subtab-btn.active,.pay-seg-btn.active,.inv-pill{
+  background:linear-gradient(135deg,#2563eb 0%,#4f46e5 58%,#06b6d4 100%)!important;
+  border-color:transparent!important;
+  color:#ffffff!important;
+  box-shadow:0 6px 18px rgba(37,99,235,.32), inset 0 1px 0 rgba(255,255,255,.28)!important;
+}
+.btn-primary:hover{
+  background:linear-gradient(135deg,#1d4ed8 0%,#4338ca 58%,#0891b2 100%)!important;
+  box-shadow:0 8px 24px rgba(37,99,235,.42)!important;
+}
+.btn-dark{
+  background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%)!important;
+  border-color:rgba(99,102,241,.35)!important;
+  color:#ffffff!important;
+}
+
+
+/* === ULTRASONIC 12-HOUR LOGIN GATE === */
+#loginGate{
+  position:fixed;inset:0;z-index:200;
+  display:none;align-items:center;justify-content:center;padding:18px;
+  background:
+    radial-gradient(900px 520px at 85% 10%, rgba(6,182,212,.22), transparent 60%),
+    radial-gradient(820px 480px at 15% 85%, rgba(79,70,229,.25), transparent 60%),
+    linear-gradient(160deg, #060a13 0%, #0b1325 55%, #090d16 100%);
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+}
+#loginGate.open{display:flex}
+.login-card{
+  width:min(410px,100%);
+  padding:28px 24px 24px;
+  border-radius:20px;
+  background:rgba(15,23,42,.78);
+  backdrop-filter:blur(24px) saturate(1.6);
+  -webkit-backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 28px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.18);
+  color:#f8fafc;
+  text-align:center;
+}
+.login-logo{
+  width:56px;height:56px;margin:0 auto 14px;
+  border-radius:15px;
+  background:linear-gradient(135deg,#2563eb 0%,#4f46e5 55%,#06b6d4 100%);
+  display:grid;place-items:center;color:#fff;
+  box-shadow:0 10px 28px rgba(37,99,235,.45), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.login-logo svg{width:28px;height:28px}
+.login-title{margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em;color:#ffffff}
+.login-sub{margin:4px 0 18px;font-size:12.5px;color:#94a3b8}
+.login-field{text-align:left;margin-bottom:14px}
+.login-field label{display:block;font-size:11.5px;font-weight:600;color:#cbd5e1;margin-bottom:6px}
+.login-field input{
+  width:100%;height:46px;padding:10px 14px;
+  border-radius:11px;border:1px solid rgba(148,163,184,.28);
+  background:rgba(9,13,22,.65);color:#ffffff;font-size:16px;
+  letter-spacing:.18em;text-align:center;font-weight:700;
+}
+.login-field input::placeholder{letter-spacing:normal;font-weight:500;font-size:13px;color:#64748b}
+.login-field input:focus{
+  outline:none;border-color:#38bdf8;
+  box-shadow:0 0 0 4px rgba(56,189,248,.18);
+}
+.login-err{
+  min-height:18px;margin-bottom:10px;
+  font-size:12px;font-weight:600;color:#fda4af;
+}
+.login-foot{margin-top:14px;font-size:11px;color:#64748b}
+body.locked-screen .app-shell,
+body.locked-screen .mobile-bill-bar{display:none!important}
+
+
+/* === MODAL ALIGNMENT & CRISP GLASS CONTRAST === */
+.modal-box{
+  background:rgba(255,255,255,.95)!important;
+  backdrop-filter:blur(24px) saturate(1.7)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(1.7)!important;
+  border:1px solid rgba(255,255,255,.95)!important;
+  box-shadow:0 32px 72px rgba(6,10,19,.45), inset 0 1px 0 #ffffff!important;
+}
+.modal-box .form-grid{
+  align-items:end!important;
+}
+.modal-box .field{margin-bottom:0!important}
+.modal-box .form-grid{margin-bottom:12px!important}
+.modal-box .field.full-span{grid-column:1 / -1!important}
+.modal-box .field > label{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+@media(max-width:780px){
+  #modalBackdrop{padding:8px 8px 0!important;align-items:flex-end!important}
+  .modal-box{
+    max-height:88dvh!important;
+    padding:20px 16px calc(28px + env(safe-area-inset-bottom))!important;
+    border-radius:22px 22px 0 0!important;
+  }
+  .modal-box .form-grid{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  .modal-box .hstack{gap:10px!important}
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -2243,16 +2860,36 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 </div>
 
 <button type="button" class="mobile-bill-bar" id="mobileBillBar" data-open-drawer></button>
+<div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginShopTitle">
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <div class="login-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 0 1 0-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>
+    </div>
+    <h1 class="login-title" id="loginShopTitle">Hamza Fish House</h1>
+    <p class="login-sub">Fish POS · 12-Hour Security Session</p>
+    <div class="login-field">
+      <label for="loginPassInput">Passcode (12-Hour Local Time · HHMM)</label>
+      <input id="loginPassInput" type="password" inputmode="numeric" placeholder="Enter 12-hour time passcode" autocomplete="off">
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:14px">Unlock POS Terminal</button>
+    <div class="login-foot">Session stays active for 12 hours before re-verification.</div>
+  </form>
+</div>
 <div id="modalBackdrop"></div>
 <div id="toastBar" role="status" aria-live="polite"></div>
 
 <script>
 const STORAGE_KEY = 'tideline_pos_v1';
 const IDB_NAME = 'TideLinePOS_OfflineDB';
-const IDB_VERSION = 1;
+const IDB_VERSION = 2;
 const IDB_STORE_STATE = 'app_state';
 const IDB_STORE_SNAPS = 'offline_snapshots';
-const MAX_OFFLINE_SNAPSHOTS = 15;
+const IDB_STORE_HANDLES = 'dir_handles';
+const MAX_OFFLINE_SNAPSHOTS = 30;
+const NOTIF_WINDOW_MS = 48 * 3600 * 1000;
+const NOTIF_SEEN_KEY = 'tideline_notif_seen_at';
+const AUTOBACKUP_CFG_KEY = 'tideline_autobackup_cfg_v1';
 
 const $ = sel => document.querySelector(sel);
 const esc = val => String(val ?? '').replace(/[&<>"']/g, ch => ({
@@ -2285,7 +2922,7 @@ const ICONS = {
 const defaultState = () => ({
   ver: 4,
   s: {
-    shop: 'TideLine Seafood Market',
+    shop: 'Hamza Fish House',
     phone: '+92 300 1234567',
     addr: 'Harbour Road, Fish Market',
     cur: 'PKR ',
@@ -2324,9 +2961,13 @@ function normalizeDb(raw) {
   if (!raw || typeof raw !== 'object' || !raw.s || !Array.isArray(raw.p)) {
     return base;
   }
+  const mergedSettings = Object.assign(base.s, raw.s);
+  if (!mergedSettings.shop || mergedSettings.shop === 'TideLine Seafood Market' || mergedSettings.shop === 'Fish POS') {
+    mergedSettings.shop = 'Hamza Fish House';
+  }
   return {
     ver: 4,
-    s: Object.assign(base.s, raw.s),
+    s: mergedSettings,
     p: Array.isArray(raw.p) ? raw.p : base.p,
     c: Array.isArray(raw.c) ? raw.c : [],
     custPayments: Array.isArray(raw.custPayments) ? raw.custPayments : [],
@@ -2395,6 +3036,66 @@ function markDeleted(col, id) {
   });
 }
 
+function pruneActivity48h(list) {
+  const cutoff = Date.now() - NOTIF_WINDOW_MS;
+  return (Array.isArray(list) ? list : [])
+    .filter(ev => {
+      if (!ev || !ev.at) return false;
+      const t = Date.parse(ev.at);
+      return Number.isFinite(t) && t >= cutoff;
+    })
+    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
+    .slice(0, 500);
+}
+
+function getNotifSeenAt() {
+  try {
+    return Math.max(0, +localStorage.getItem(NOTIF_SEEN_KEY) || 0);
+  } catch (_) {
+    return 0;
+  }
+}
+
+function markAllNotificationsRead() {
+  try {
+    localStorage.setItem(NOTIF_SEEN_KEY, String(Date.now()));
+  } catch (_) {}
+}
+
+function getRecentNotifications(hours = 48) {
+  const cutoff = Date.now() - hours * 3600 * 1000;
+  return (db.activityLog || [])
+    .filter(ev => ev && ev.at && (Date.parse(ev.at) || 0) >= cutoff)
+    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+}
+
+function getUnreadNotifications() {
+  const seenAt = getNotifSeenAt();
+  return getRecentNotifications(48).filter(ev =>
+    ev.device !== db.sync.deviceId && (Date.parse(ev.at) || 0) > seenAt
+  );
+}
+
+function playNotifChime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.09);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+    setTimeout(() => { try { ctx.close(); } catch (_) {} }, 400);
+  } catch (_) {}
+}
+
 function logActivity(kind, action, detail) {
   if (!Array.isArray(db.activityLog)) db.activityLog = [];
   db.activityLog.unshift({
@@ -2406,9 +3107,7 @@ function logActivity(kind, action, detail) {
     action: action || 'Updated',
     detail: detail || ''
   });
-  if (db.activityLog.length > 100) {
-    db.activityLog = db.activityLog.slice(0, 100);
-  }
+  db.activityLog = pruneActivity48h(db.activityLog);
 }
 
 function recTimestamp(item) {
@@ -2463,9 +3162,7 @@ function mergeDatabases(localRaw, remoteRaw) {
   [...(remote.activityLog || []), ...(local.activityLog || [])].forEach(ev => {
     if (ev && ev.id && !actMap.has(ev.id)) actMap.set(ev.id, ev);
   });
-  const activityLog = Array.from(actMap.values())
-    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
-    .slice(0, 100);
+  const activityLog = pruneActivity48h(Array.from(actMap.values()));
 
   return {
     ver: 4,
@@ -2496,6 +3193,36 @@ function getItemUsageMap() {
     });
   });
   return counts;
+}
+
+function getFrequentFishNames() {
+  const freq = {};
+  (db.p || []).forEach(it => {
+    if (it.name) freq[it.name] = (freq[it.name] || 0) + 2;
+  });
+  (db.activityLog || []).forEach(ev => {
+    if (ev && (ev.action === 'New Item Added' || ev.action === 'Stock Received') && ev.detail) {
+      const namePart = ev.detail.split('·')[0].split('+')[0].trim();
+      if (namePart) freq[namePart] = (freq[namePart] || 0) + 3;
+    }
+  });
+  (db.sales || []).forEach(s => {
+    (s.items || []).forEach(it => {
+      if (it.name) freq[it.name] = (freq[it.name] || 0) + 1;
+    });
+  });
+  return Object.entries(freq).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+
+function getFrequentSources() {
+  const freq = {};
+  (db.p || []).forEach(it => {
+    if (it.source && it.source.trim()) freq[it.source.trim()] = (freq[it.source.trim()] || 0) + 2;
+  });
+  (db.buys || []).forEach(b => {
+    if (b.sup && b.sup.trim()) freq[b.sup.trim()] = (freq[b.sup.trim()] || 0) + 3;
+  });
+  return Object.entries(freq).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 }
 
 const downloadFile = (filename, content, mimeType) => {
@@ -2611,58 +3338,500 @@ function downloadInvoicePdf(sale) {
 }
 
 function downloadFullBusinessPdf() {
-  const pad = (l, r, w = 80) => {
-    const ls = String(l), rs = String(r);
-    const sp = Math.max(1, w - ls.length - rs.length);
-    return ls + ' '.repeat(sp) + rs;
+  const safeTxt = str => String(str ?? '')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2022\u00B7]/g, '|')
+    .replace(/\u2192/g, '->')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const pdfEsc = str => safeTxt(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+
+  // Accurate Helvetica character width estimator (points at 1pt font size)
+  const charWidth = ch => {
+    if ("ilI.,:;!|'` ".includes(ch)) return 0.28;
+    if ('fjrt()-[]/'.includes(ch)) return 0.34;
+    if ('mwMW@#%&'.includes(ch)) return 0.84;
+    if (ch >= 'A' && ch <= 'Z') return 0.67;
+    if (ch >= '0' && ch <= '9') return 0.56;
+    return 0.52;
   };
-  const totalSales = sumBy(db.sales, s => s.total);
-  const totalProfit = sumBy(db.sales, s => s.profit);
-  const totalWaste = sumBy(db.waste, w => w.loss);
-  const totalExp = sumBy(db.expenses, e => e.amt);
-  const totalCredit = sumBy(db.c, c => c.bal || 0);
+  const textWidth = (str, size, bold = false) => {
+    const mult = bold ? 1.06 : 1.0;
+    let w = 0;
+    for (const ch of safeTxt(str)) w += charWidth(ch);
+    return w * size * mult;
+  };
+  const fitText = (str, maxWidth, size, bold = false) => {
+    let s = safeTxt(str);
+    if (!s) return '';
+    if (textWidth(s, size, bold) <= maxWidth) return s;
+    while (s.length > 1 && textWidth(s + '..', size, bold) > maxWidth) {
+      s = s.slice(0, -1);
+    }
+    return s + '..';
+  };
+  const wrapText = (str, maxWidth, size, bold = false, maxLines = 3) => {
+    const words = safeTxt(str).split(' ').filter(Boolean);
+    if (!words.length) return ['-'];
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (textWidth(test, size, bold) <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        cur = textWidth(w, size, bold) > maxWidth ? fitText(w, maxWidth, size, bold) : w;
+        if (lines.length >= maxLines - 1) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+      lines[maxLines - 1] = fitText(lines[maxLines - 1], maxWidth, size, bold);
+    }
+    return lines;
+  };
+
+  const PAGE_W = 595;
+  const PAGE_H = 842;
+  const ML = 34;
+  const MR = 34;
+  const CONTENT_W = PAGE_W - ML - MR; // 527 pt
+  const TOP_Y = 790;
+  const BOT_Y = 46;
+
+  const pages = [];
+  let ops = [];
+  let y = TOP_Y;
+
+  const drawRect = (x, topY, w, h, rgbFill, rgbStroke = null) => {
+    const f = rgbFill ? `${rgbFill} rg` : '';
+    const s = rgbStroke ? `${rgbStroke} RG 0.5 w` : '';
+    const op = rgbFill && rgbStroke ? 'B' : (rgbFill ? 'f' : 'S');
+    ops.push(`q ${f} ${s} ${x.toFixed(2)} ${(topY - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${op} Q`);
+  };
+  const drawLine = (x1, y1, x2, y2, rgb = '0.84 0.87 0.91', lw = 0.6) => {
+    ops.push(`q ${rgb} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q`);
+  };
+  const drawText = (txt, x, baseY, size, bold = false, rgb = '0.06 0.11 0.22') => {
+    const font = bold ? '/F2' : '/F1';
+    ops.push(`BT ${rgb} rg ${font} ${size} Tf ${x.toFixed(2)} ${baseY.toFixed(2)} Td (${pdfEsc(txt)}) Tj ET`);
+  };
+  const drawCellText = (txt, colX, colW, baseY, size, align = 'left', bold = false, rgb = '0.10 0.14 0.22', pad = 4) => {
+    const fitted = fitText(txt, colW - pad * 2, size, bold);
+    const tw = textWidth(fitted, size, bold);
+    let tx = colX + pad;
+    if (align === 'right') tx = colX + colW - pad - tw;
+    else if (align === 'center') tx = colX + Math.max(pad, (colW - tw) / 2);
+    drawText(fitted, tx, baseY, size, bold, rgb);
+  };
+
+  const startPage = (isFirst = false) => {
+    if (ops.length) pages.push(ops.join('\n'));
+    ops = [];
+    if (isFirst) {
+      drawRect(0, PAGE_H, PAGE_W, 74, '0.082 0.188 0.361');
+      drawRect(0, PAGE_H - 74, PAGE_W, 3, '0.765 0.608 0.290');
+      drawText(db.s.shop.toUpperCase(), ML, PAGE_H - 30, 16, true, '1 1 1');
+      drawText('COMPLETE SYSTEM BACKUP & EXECUTIVE REPORT', ML, PAGE_H - 46, 9, true, '0.88 0.92 0.98');
+      const rightInfo = `Generated: ${new Date().toLocaleString()}`;
+      const rw = textWidth(rightInfo, 8, false);
+      drawText(rightInfo, PAGE_W - MR - rw, PAGE_H - 30, 8, false, '0.90 0.94 0.99');
+      const devInfo = `Device: ${getActorName()} | ${db.s.phone || ''}`;
+      const dw = textWidth(devInfo, 8, false);
+      drawText(devInfo, PAGE_W - MR - dw, PAGE_H - 45, 8, false, '0.80 0.86 0.95');
+      y = PAGE_H - 92;
+    } else {
+      drawText(`${db.s.shop} - Complete System Report`, ML, PAGE_H - 28, 9, true, '0.082 0.188 0.361');
+      drawLine(ML, PAGE_H - 34, PAGE_W - MR, PAGE_H - 34, '0.765 0.608 0.290', 0.8);
+      y = PAGE_H - 52;
+    }
+  };
+
+  const ensureSpace = needed => {
+    if (y - needed < BOT_Y) startPage(false);
+  };
+
+  const sectionHeader = (num, title) => {
+    ensureSpace(44);
+    y -= 8;
+    drawRect(ML, y, CONTENT_W, 20, '0.93 0.95 0.98');
+    drawRect(ML, y, 3.5, 20, '0.082 0.188 0.361');
+    drawText(`${num}. ${title.toUpperCase()}`, ML + 10, y - 13.5, 9.5, true, '0.082 0.188 0.361');
+    y -= 26;
+  };
+
+  const drawKeyValueGrid = pairs => {
+    const colW = CONTENT_W / 2 - 4;
+    const rowH = 17;
+    for (let i = 0; i < pairs.length; i += 2) {
+      ensureSpace(rowH + 4);
+      for (let c = 0; c < 2; c++) {
+        const pair = pairs[i + c];
+        if (!pair) continue;
+        const x = ML + c * (colW + 8);
+        drawRect(x, y, colW, rowH, (Math.floor(i / 2) % 2 === 0) ? '0.985 0.990 0.995' : '1 1 1', '0.89 0.91 0.94');
+        drawText(fitText(pair[0], colW * 0.56, 8, false), x + 6, y - 11.5, 8, false, '0.38 0.44 0.53');
+        const valStr = fitText(pair[1], colW * 0.40, 8.2, true);
+        const vw = textWidth(valStr, 8.2, true);
+        drawText(valStr, x + colW - 6 - vw, y - 11.5, 8.2, true, pair[2] || '0.06 0.11 0.22');
+      }
+      y -= rowH;
+    }
+    y -= 8;
+  };
+
+  const drawTable = (cols, rows, emptyMsg = 'No records available.') => {
+    const hdrH = 18;
+    const drawHdr = () => {
+      drawRect(ML, y, CONTENT_W, hdrH, '0.082 0.188 0.361');
+      let cx = ML;
+      cols.forEach(col => {
+        drawCellText(col.label, cx, col.w, y - 12, 7.5, col.align || 'left', true, '1 1 1', 4);
+        cx += col.w;
+      });
+      y -= hdrH;
+    };
+
+    ensureSpace(hdrH + 20);
+    drawHdr();
+
+    if (!rows.length) {
+      drawRect(ML, y, CONTENT_W, 18, '0.99 0.99 1', '0.89 0.91 0.94');
+      drawText(emptyMsg, ML + 8, y - 12, 8, false, '0.45 0.50 0.58');
+      y -= 24;
+      return;
+    }
+
+    rows.forEach((row, rIdx) => {
+      // Check if any column requests wrapping
+      const wrappedCols = cols.map((col, cIdx) => {
+        if (col.wrap) return wrapText(row[cIdx], col.w - 8, 7.5, false, 3);
+        return [fitText(row[cIdx], col.w - 8, 7.5, Boolean(col.bold))];
+      });
+      const maxLines = Math.max(1, ...wrappedCols.map(l => l.length));
+      const rowH = Math.max(16, maxLines * 9.5 + 6);
+
+      if (y - rowH < BOT_Y) {
+        startPage(false);
+        drawHdr();
+      }
+
+      const bg = rIdx % 2 === 1 ? '0.972 0.978 0.988' : '1 1 1';
+      drawRect(ML, y, CONTENT_W, rowH, bg);
+      drawLine(ML, y - rowH, ML + CONTENT_W, y - rowH, '0.88 0.90 0.93', 0.4);
+
+      let cx = ML;
+      cols.forEach((col, cIdx) => {
+        const linesArr = wrappedCols[cIdx];
+        linesArr.forEach((ln, lIdx) => {
+          const baseY = y - 10.5 - lIdx * 9.5;
+          drawCellText(ln, cx, col.w, baseY, 7.5, col.align || 'left', Boolean(col.bold), col.rgb || '0.10 0.14 0.22', 4);
+        });
+        cx += col.w;
+      });
+      y -= rowH;
+    });
+    y -= 8;
+  };
+
+  // Start Page 1
+  startPage(true);
+
+  // Totals
+  const totalSales = sumBy(db.sales, x => x.total);
+  const totalProfit = sumBy(db.sales, x => x.profit);
+  const totalBuys = sumBy(db.buys, x => (x.qty || 0) * (x.cost || 0));
+  const totalWaste = sumBy(db.waste, x => x.loss);
+  const totalExp = sumBy(db.expenses, x => x.amt);
+  const netProfit = round2(totalProfit - totalWaste - totalExp);
+  const totalCredit = sumBy(db.c, x => x.bal || 0);
+  const totalCollected = sumBy(db.custPayments, x => x.amt);
   const stockVal = sumBy(db.p, i => i.cost * Math.max(0, i.stock));
 
-  const lines = [
-    'EXECUTIVE BUSINESS SUMMARY',
-    pad('Total Invoices Issued', db.sales.length),
-    pad('Gross Sales Revenue', fmtMoney(totalSales)),
-    pad('Gross Item Profit', fmtMoney(totalProfit)),
-    pad('Total Wastage Loss', fmtMoney(totalWaste)),
-    pad('Total Operating Expenses', fmtMoney(totalExp)),
-    pad('Net Business Profit', fmtMoney(round2(totalProfit - totalWaste - totalExp))),
-    pad('Customer Credit Receivable', fmtMoney(totalCredit)),
-    pad('Current Stock Asset Value (Cost)', fmtMoney(stockVal)),
-    '',
-    'INVENTORY & CURRENT RATES',
-    '--------------------------------------------------------------------------------'
-  ];
-  db.p.forEach(i => {
-    lines.push(pad(`${i.name} (${i.cat})`, `Rate: ${fmtMoney(i.price)}/${i.unit} | Stock: ${fmtQty(i.unit, i.stock)}`));
+  // 1. Shop & System Settings
+  sectionHeader(1, 'Shop & System Configuration');
+  drawKeyValueGrid([
+    ['Shop Name', db.s.shop || '-'],
+    ['Phone Number', db.s.phone || '-'],
+    ['Market Address', db.s.addr || '-'],
+    ['Currency & Tax', `${db.s.cur.trim() || 'PKR'} | Tax ${db.s.tax}%`],
+    ['Low Stock Threshold', String(db.s.low)],
+    ['Prep / Cutting Fee', `${fmtMoney(db.s.cf)} / kg`],
+    ['Next Invoice Number', `#${db.s.seq}`],
+    ['Last Manual Backup', db.s.lb ? new Date(db.s.lb).toLocaleString() : 'Never']
+  ]);
+
+  // 2. Executive Business Summary
+  sectionHeader(2, 'Executive Business Summary');
+  drawKeyValueGrid([
+    ['Total Sales Invoices', String(db.sales.length)],
+    ['Gross Sales Revenue', fmtMoney(totalSales), '0.082 0.188 0.361'],
+    ['Gross Item Profit', fmtMoney(totalProfit)],
+    ['Total Purchases (Stock In)', fmtMoney(totalBuys)],
+    ['Total Wastage Loss', fmtMoney(totalWaste), '0.72 0.11 0.11'],
+    ['Total Operating Expenses', fmtMoney(totalExp), '0.72 0.11 0.11'],
+    ['Net Business Profit', fmtMoney(netProfit), netProfit >= 0 ? '0.02 0.47 0.34' : '0.72 0.11 0.11'],
+    ['Current Stock Value (Cost)', fmtMoney(stockVal)],
+    ['Customer Credit Receivable', fmtMoney(totalCredit), '0.70 0.33 0.04'],
+    ['Credit Payments Collected', fmtMoney(totalCollected), '0.02 0.47 0.34']
+  ]);
+
+  // 3. Inventory & Daily Rates (527pt total)
+  sectionHeader(3, `Inventory & Daily Rates (${db.p.length} Items)`);
+  drawTable(
+    [
+      { label: '#', w: 22, align: 'center' },
+      { label: 'Item Name', w: 105, bold: true },
+      { label: 'Category', w: 62 },
+      { label: 'Source/Mandi', w: 72 },
+      { label: 'Rate', w: 62, align: 'right' },
+      { label: 'Avg Cost', w: 54, align: 'right' },
+      { label: 'Stock', w: 52, align: 'right' },
+      { label: 'Value', w: 58, align: 'right' },
+      { label: 'By', w: 40 }
+    ],
+    db.p.map((i, idx) => [
+      String(idx + 1),
+      i.name,
+      i.cat || 'General',
+      i.source || '-',
+      `${fmtMoney(i.price)}/${i.unit}`,
+      fmtMoney(i.cost),
+      fmtQty(i.unit, i.stock),
+      fmtMoney(round2(i.cost * Math.max(0, i.stock))),
+      i.updatedBy || i.addedBy || '-'
+    ]),
+    'No inventory items recorded.'
+  );
+
+  // 4. Stock Purchases / Receiving Log
+  sectionHeader(4, `Stock Purchases / Receiving Log (${db.buys.length} Entries)`);
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date', w: 96 },
+      { label: 'Item Name', w: 120, bold: true },
+      { label: 'Supplier / Mandi', w: 125 },
+      { label: 'Qty', w: 48, align: 'right' },
+      { label: 'Unit Cost', w: 56, align: 'right' },
+      { label: 'Total Cost', w: 58, align: 'right' }
+    ],
+    db.buys.slice().reverse().map((b, idx) => [
+      String(idx + 1),
+      new Date(b.date).toLocaleString(),
+      b.name,
+      b.sup || '-',
+      String(b.qty),
+      fmtMoney(b.cost),
+      fmtMoney(round2((b.qty || 0) * (b.cost || 0)))
+    ]),
+    'No purchase entries recorded.'
+  );
+
+  // 5. Customer Credit Ledger
+  sectionHeader(5, `Customer Credit Ledger (${db.c.length} Accounts)`);
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Customer Name', w: 145, bold: true },
+      { label: 'Phone / WhatsApp', w: 108 },
+      { label: 'Added By', w: 80 },
+      { label: 'Date Added', w: 90 },
+      { label: 'Balance Due', w: 80, align: 'right', bold: true }
+    ],
+    db.c.map((c, idx) => [
+      String(idx + 1),
+      c.name,
+      c.phone || '-',
+      c.addedBy || '-',
+      c.addedAt ? new Date(c.addedAt).toLocaleDateString() : '-',
+      fmtMoney(c.bal || 0)
+    ]),
+    'No customers recorded.'
+  );
+
+  // 6. Credit Payments Collected
+  sectionHeader(6, `Credit Payments Collected (${db.custPayments.length} Payments)`);
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date & Time', w: 105 },
+      { label: 'Customer', w: 130, bold: true },
+      { label: 'Method', w: 82 },
+      { label: 'Note', w: 112 },
+      { label: 'Amount', w: 74, align: 'right', bold: true }
+    ],
+    db.custPayments.slice().reverse().map((p, idx) => [
+      String(idx + 1),
+      new Date(p.date).toLocaleString(),
+      p.cname || '-',
+      p.method || 'Cash',
+      p.note || '-',
+      fmtMoney(p.amt)
+    ]),
+    'No credit payments recorded.'
+  );
+
+  // 7. Sales Invoices (Sequential by Invoice #)
+  const seqSales = db.sales.slice().sort((a, b) => (a.no || 0) - (b.no || 0));
+  sectionHeader(7, `Sales Invoices - Sequential (${seqSales.length} Total)`);
+  drawTable(
+    [
+      { label: 'Inv #', w: 40, bold: true },
+      { label: 'Date & Time', w: 82 },
+      { label: 'Customer', w: 78 },
+      { label: 'Items Sold', w: 137, wrap: true },
+      { label: 'Pay', w: 46 },
+      { label: 'Total', w: 50, align: 'right', bold: true },
+      { label: 'Paid', w: 48, align: 'right' },
+      { label: 'Due', w: 46, align: 'right' }
+    ],
+    seqSales.map(s => [
+      `#${s.no}`,
+      new Date(s.date).toLocaleString(),
+      s.cust,
+      (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)})`).join(', '),
+      s.pay,
+      fmtMoney(s.total),
+      fmtMoney(s.paid),
+      fmtMoney(s.due || 0)
+    ]),
+    'No sales invoices recorded.'
+  );
+
+  // 8. Operating Expenses
+  sectionHeader(8, `Operating Expenses (${db.expenses.length} Entries)`);
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date & Time', w: 105 },
+      { label: 'Category', w: 100, bold: true },
+      { label: 'Note / Description', w: 148, wrap: true },
+      { label: 'Added By', w: 76 },
+      { label: 'Amount', w: 74, align: 'right', bold: true }
+    ],
+    db.expenses.slice().reverse().map((ex, idx) => [
+      String(idx + 1),
+      new Date(ex.date).toLocaleString(),
+      ex.cat,
+      ex.note || '-',
+      ex.addedBy || '-',
+      fmtMoney(ex.amt)
+    ]),
+    'No expenses recorded.'
+  );
+
+  // 9. Wastage & Spoilage Log
+  sectionHeader(9, `Wastage & Spoilage Log (${db.waste.length} Entries)`);
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date & Time', w: 105 },
+      { label: 'Item Name', w: 118, bold: true },
+      { label: 'Qty Lost', w: 55, align: 'right' },
+      { label: 'Reason', w: 95 },
+      { label: 'Recorded By', w: 66 },
+      { label: 'Cost Loss', w: 64, align: 'right', bold: true }
+    ],
+    db.waste.slice().reverse().map((w, idx) => [
+      String(idx + 1),
+      new Date(w.date).toLocaleString(),
+      w.name,
+      String(w.qty),
+      w.reason || '-',
+      w.addedBy || '-',
+      fmtMoney(w.loss)
+    ]),
+    'No wastage recorded.'
+  );
+
+  // 10. Held Bills & Recent 48h Team Activity
+  const recentNotifs = getRecentNotifications(48).slice(0, 40);
+  sectionHeader(10, `Held Bills (${db.heldBills.length}) & Recent 48h Activity (${recentNotifs.length})`);
+  if (db.heldBills.length) {
+    drawTable(
+      [
+        { label: '#', w: 24, align: 'center' },
+        { label: 'Saved At', w: 115 },
+        { label: 'Account / Label', w: 140, bold: true },
+        { label: 'Held Items', w: 248, wrap: true }
+      ],
+      db.heldBills.map((h, idx) => [
+        String(idx + 1),
+        new Date(h.savedAt).toLocaleString(),
+        h.label || '-',
+        (h.cart || []).map(c => { const p = findProd(c.id); return p ? `${p.name} (${fmtQty(p.unit, c.qty)})` : 'Item'; }).join(', ')
+      ]),
+      'No held bills.'
+    );
+  }
+  drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date & Time', w: 105 },
+      { label: 'User / Device', w: 90, bold: true },
+      { label: 'Action', w: 98 },
+      { label: 'Details', w: 210, wrap: true }
+    ],
+    recentNotifs.map((ev, idx) => [
+      String(idx + 1),
+      new Date(ev.at).toLocaleString(),
+      ev.actor || 'User',
+      ev.action || '-',
+      ev.detail || '-'
+    ]),
+    'No activity in the last 48 hours.'
+  );
+
+  if (ops.length) pages.push(ops.join('\n'));
+
+  // Build final PDF 1.4 with page footers
+  const objects = [];
+  const addObj = body => { objects.push(body); return objects.length; };
+  const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const pagesRootId = addObj('');
+  const pageIds = [];
+
+  const totalPages = pages.length;
+  pages.forEach((pageStream, idx) => {
+    const footerLine = `q 0.84 0.87 0.91 RG 0.6 w ${ML} 34 m ${PAGE_W - MR} 34 l S Q`;
+    const fLeft = `BT 0.42 0.48 0.56 rg /F1 7.5 Tf ${ML} 22 Td (${pdfEsc(`${db.s.shop} | Complete System Export`)}) Tj ET`;
+    const pNumStr = `Page ${idx + 1} of ${totalPages}`;
+    const pNumW = textWidth(pNumStr, 7.5, true);
+    const fRight = `BT 0.42 0.48 0.56 rg /F2 7.5 Tf ${(PAGE_W - MR - pNumW).toFixed(2)} 22 Td (${pdfEsc(pNumStr)}) Tj ET`;
+    const fullStream = `${pageStream}\n${footerLine}\n${fLeft}\n${fRight}`;
+    const contentId = addObj(`<< /Length ${fullStream.length} >>\nstream\n${fullStream}\nendstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesRootId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
   });
 
-  if (db.c.length) {
-    lines.push('');
-    lines.push('CUSTOMER CREDIT LEDGER');
-    lines.push('--------------------------------------------------------------------------------');
-    db.c.forEach(c => {
-      lines.push(pad(`${c.name} (${c.phone || 'No Phone'})`, `Due: ${fmtMoney(c.bal || 0)}`));
-    });
-  }
+  objects[pagesRootId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesRootId} 0 R >>`);
 
-  if (db.sales.length) {
-    lines.push('');
-    lines.push('RECENT INVOICES (UP TO 25)');
-    lines.push('--------------------------------------------------------------------------------');
-    db.sales.slice(0, 25).forEach(s => {
-      lines.push(pad(`#${s.no} | ${new Date(s.date).toLocaleDateString()} | ${s.cust} (${s.pay})`, fmtMoney(s.total)));
-    });
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((obj, idx) => {
+    offsets.push(pdf.length);
+    pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
   }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const blob = buildPdfBlob(`${db.s.shop} - Business Report`, `Generated ${new Date().toLocaleString()}`, lines);
-  downloadFile(`tideline-business-report-${stamp}.pdf`, blob, 'application/pdf');
-  showToast('Business PDF Report downloaded.');
+  const blob = new Blob([pdf], { type: 'application/pdf' });
+  downloadFile(`hamza-fish-house-report-${stamp}.pdf`, blob, 'application/pdf');
+  showToast('Professional Full System PDF Report downloaded.');
 }
 
 /* =========================================================
@@ -2726,6 +3895,37 @@ function requestPersistentStorage() {
   } catch (_) {}
 }
 
+let autoBackupDirHandle = null;
+let autoBackupPermState = 'unknown';
+
+function loadAutoBackupCfg() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(AUTOBACKUP_CFG_KEY)) || {};
+    return {
+      enabled: Boolean(raw.enabled),
+      folderName: raw.folderName || '',
+      lastBackupDate: raw.lastBackupDate || '',
+      lastBackupAt: raw.lastBackupAt || '',
+      lastFileName: raw.lastFileName || '',
+      lastError: raw.lastError || ''
+    };
+  } catch (_) {
+    return { enabled: false, folderName: '', lastBackupDate: '', lastBackupAt: '', lastFileName: '', lastError: '' };
+  }
+}
+let autoBackupCfg = loadAutoBackupCfg();
+function saveAutoBackupCfg(patch) {
+  autoBackupCfg = Object.assign({}, autoBackupCfg, patch || {});
+  try { localStorage.setItem(AUTOBACKUP_CFG_KEY, JSON.stringify(autoBackupCfg)); } catch (_) {}
+}
+
+function getLocalDateStr(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 function openIdb() {
   if (idbConn) return Promise.resolve(idbConn);
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -2739,6 +3939,9 @@ function openIdb() {
         }
         if (!database.objectStoreNames.contains(IDB_STORE_SNAPS)) {
           database.createObjectStore(IDB_STORE_SNAPS, { keyPath: 'id' });
+        }
+        if (!database.objectStoreNames.contains(IDB_STORE_HANDLES)) {
+          database.createObjectStore(IDB_STORE_HANDLES, { keyPath: 'key' });
         }
       };
       req.onsuccess = e => {
@@ -2765,13 +3968,113 @@ async function mirrorStateToIdb() {
   } catch (_) {}
 }
 
-async function syncToLinkedDiskFile() {
-  if (!linkedDiskFileHandle) return;
+async function saveDirHandleToIdb(handle) {
+  const conn = await openIdb();
+  if (!conn) return;
   try {
-    const writable = await linkedDiskFileHandle.createWritable();
+    const tx = conn.transaction(IDB_STORE_HANDLES, 'readwrite');
+    tx.objectStore(IDB_STORE_HANDLES).put({ key: 'autoBackupDir', handle });
+  } catch (_) {}
+}
+
+async function loadDirHandleFromIdb() {
+  const conn = await openIdb();
+  if (!conn) return null;
+  return new Promise(resolve => {
+    try {
+      const req = conn.transaction(IDB_STORE_HANDLES, 'readonly').objectStore(IDB_STORE_HANDLES).get('autoBackupDir');
+      req.onsuccess = async () => {
+        const h = req.result && req.result.handle ? req.result.handle : null;
+        if (h && typeof h.queryPermission === 'function') {
+          try {
+            autoBackupPermState = await h.queryPermission({ mode: 'readwrite' });
+          } catch (_) {
+            autoBackupPermState = 'prompt';
+          }
+        }
+        autoBackupDirHandle = h;
+        resolve(h);
+      };
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function ensureDailyIdbAutoSnapshot() {
+  const todayStr = getLocalDateStr();
+  const list = await listOfflineSnapshots();
+  const dailyLabel = `Daily Auto-Backup (${todayStr})`;
+  const existing = list.find(s => s.label === dailyLabel);
+  if (!existing) {
+    await createOfflineSnapshot(dailyLabel);
+  }
+}
+
+async function runDailyLocalAutoBackup(manualTrigger = false) {
+  const todayStr = getLocalDateStr();
+  const fileName = `fishpos-autobackup-${todayStr}.json`;
+
+  // Always keep a daily offline IndexedDB snapshot as safety net
+  ensureDailyIdbAutoSnapshot().catch(() => {});
+
+  if (!autoBackupCfg.enabled && !manualTrigger) return false;
+
+  if (!autoBackupDirHandle) {
+    await loadDirHandleFromIdb();
+  }
+  if (!autoBackupDirHandle) {
+    if (manualTrigger) showToast('Please click "Choose Local Folder Path" first.');
+    return false;
+  }
+
+  try {
+    let perm = await autoBackupDirHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted' && manualTrigger) {
+      perm = await autoBackupDirHandle.requestPermission({ mode: 'readwrite' });
+    }
+    autoBackupPermState = perm;
+    if (perm !== 'granted') {
+      saveAutoBackupCfg({ lastError: 'Folder permission needed — click Authorize Folder' });
+      if (activeTab === 'vault') renderVaultView();
+      return false;
+    }
+
+    const fileHandle = await autoBackupDirHandle.getFileHandle(fileName, { create: true });
+    const writable = await fileHandle.createWritable();
     await writable.write(JSON.stringify(db, null, 2));
     await writable.close();
-  } catch (_) {}
+
+    const nowIso = new Date().toISOString();
+    saveAutoBackupCfg({
+      lastBackupDate: todayStr,
+      lastBackupAt: nowIso,
+      lastFileName: fileName,
+      lastError: ''
+    });
+    if (activeTab === 'vault') renderVaultView();
+    if (manualTrigger) showToast(`Local daily backup saved: ${fileName}`);
+    return true;
+  } catch (err) {
+    saveAutoBackupCfg({ lastError: (err && err.message) ? err.message : 'Write failed' });
+    if (activeTab === 'vault') renderVaultView();
+    if (manualTrigger) showToast('Auto-backup failed: ' + autoBackupCfg.lastError);
+    return false;
+  }
+}
+
+async function syncToLinkedDiskFile() {
+  if (linkedDiskFileHandle) {
+    try {
+      const writable = await linkedDiskFileHandle.createWritable();
+      await writable.write(JSON.stringify(db, null, 2));
+      await writable.close();
+    } catch (_) {}
+  }
+  if (autoBackupCfg.enabled) {
+    runDailyLocalAutoBackup(false);
+  }
 }
 
 async function recoverFromIdbIfNeeded() {
@@ -2863,12 +4166,14 @@ async function restoreOfflineSnapshot(snapId) {
     }
     await createOfflineSnapshot('Auto-Backup Before Restore');
     try {
-      db = normalizeDb(JSON.parse(snap.data));
+      db = reStampRestoredDb(normalizeDb(JSON.parse(snap.data)));
+      logActivity('upd', 'Snapshot Restored', `${db.p.length} items, ${db.sales.length} sales`);
       editingProdId = null;
       activeTab = 'sell';
       persist();
       renderApp();
-      showToast('Snapshot restored. All records are back as before.');
+      if (cloudConfigured()) cloudPush(false, true);
+      showToast('Snapshot restored & synced to server.');
     } catch (_) {
       showToast('Failed to parse snapshot.');
     }
@@ -2902,7 +4207,7 @@ async function shareBackupMobileSafe() {
       await navigator.share({
         files: [file],
         title: `${db.s.shop} Backup`,
-        text: `TideLine POS Full Backup (${db.sales.length} invoices, ${db.p.length} items)`
+        text: `Fish POS Full Backup (${db.sales.length} invoices, ${db.p.length} items)`
       });
       if (activeTab === 'vault') renderVaultView();
       showToast('Backup shared safely outside device.');
@@ -2997,10 +4302,11 @@ function loadCloudCfg() {
       syncPass: raw.syncPass || '',
       lastSync: raw.lastSync || '',
       lastCloudAt: raw.lastCloudAt || '',
+      lastRevision: raw.lastRevision || '',
       lastError: raw.lastError || ''
     };
   } catch (_) {
-    return { enabled: false, deviceName: '', syncPass: '', lastSync: '', lastCloudAt: '', lastError: '' };
+    return { enabled: false, deviceName: '', syncPass: '', lastSync: '', lastCloudAt: '', lastRevision: '', lastError: '' };
   }
 }
 function saveCloudCfg(cfg) {
@@ -3106,14 +4412,29 @@ async function cloudGetRemote() {
   return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
 
+const alertedNotifIds = new Set();
+let activityModalOpen = false;
+let activityFilter = 'all';
+
 function notifyOtherDeviceEvents(prevLogIds, mergedLog) {
-  const newlyArrived = (mergedLog || []).filter(ev =>
-    ev && ev.id && !prevLogIds.has(ev.id) && ev.device !== db.sync.deviceId
-  );
+  const cutoff = Date.now() - NOTIF_WINDOW_MS;
+  const newlyArrived = (mergedLog || []).filter(ev => {
+    if (!ev || !ev.id) return false;
+    if (ev.device === db.sync.deviceId) return false;
+    if ((Date.parse(ev.at) || 0) < cutoff) return false;
+    if (prevLogIds.has(ev.id) || alertedNotifIds.has(ev.id)) return false;
+    return true;
+  });
+
   if (newlyArrived.length > 0) {
+    newlyArrived.forEach(ev => alertedNotifIds.add(ev.id));
     const latest = newlyArrived[0];
-    const more = newlyArrived.length > 1 ? ` (+${newlyArrived.length - 1} more)` : '';
-    showToast(`${latest.actor}: ${latest.action} — ${latest.detail}${more}`, 4200);
+    const more = newlyArrived.length > 1 ? ` (+${newlyArrived.length - 1} new)` : '';
+    showToast(`🔔 ${latest.actor || 'Team'}: ${latest.action} — ${latest.detail}${more}`, 5200);
+    playNotifChime();
+    if (activityModalOpen && $('#modalBackdrop').style.display === 'flex') {
+      openActivityModal();
+    }
   }
 }
 
@@ -3122,51 +4443,77 @@ async function cloudPush(silent, forceResetKey = false) {
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return false; }
   try {
     cloudSetStatus('Merging & Uploading…', 'busy');
-    const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
-    const existingRow = forceResetKey ? null : await cloudGetRemote();
-    let mergedDb = db;
+    let savedRow = null;
+    let pushStartLocalTs = db.sync.localUpdatedAt || 0;
 
-    if (existingRow && existingRow.payload) {
-      let remoteJson;
-      try {
-        remoteJson = await cloudDecrypt(existingRow.payload);
-      } catch (decErr) {
-        if (activeSyncPass() !== CLOUD_PASS) {
-          remoteJson = await cloudDecrypt(existingRow.payload, CLOUD_PASS);
-        } else {
-          throw decErr;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      pushStartLocalTs = db.sync.localUpdatedAt || 0;
+      const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
+      const existingRow = (forceResetKey && attempt === 0) ? null : await cloudGetRemote();
+
+      if (existingRow && existingRow.payload) {
+        let remoteJson;
+        try {
+          remoteJson = await cloudDecrypt(existingRow.payload);
+        } catch (decErr) {
+          if (activeSyncPass() !== CLOUD_PASS) {
+            remoteJson = await cloudDecrypt(existingRow.payload, CLOUD_PASS);
+          } else {
+            throw decErr;
+          }
         }
+        const remoteParsed = JSON.parse(remoteJson);
+        const mergedDb = mergeDatabases(db, remoteParsed);
+        applyRemoteGuard = true;
+        db = mergedDb;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+        applyRemoteGuard = false;
+        notifyOtherDeviceEvents(prevLogIds, db.activityLog);
       }
-      const remoteParsed = JSON.parse(remoteJson);
-      mergedDb = mergeDatabases(db, remoteParsed);
-      applyRemoteGuard = true;
-      db = mergedDb;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
-      applyRemoteGuard = false;
-      notifyOtherDeviceEvents(prevLogIds, db.activityLog);
+
+      const snapshot = Object.assign({}, db, { sync: Object.assign({}, db.sync, { dirty: false }) });
+      const payload = await cloudEncrypt(JSON.stringify(snapshot));
+      const now = new Date().toISOString();
+      const nextRev = Date.now();
+
+      if (existingRow && !forceResetKey && existingRow.revision !== undefined && existingRow.revision !== null) {
+        const patchUrl = `${CLOUD_URL}/rest/v1/pos_cloud?shop_id=eq.${encodeURIComponent(CLOUD_SHOP_ID)}&revision=eq.${encodeURIComponent(existingRow.revision)}`;
+        const res = await cloudFetch(patchUrl, {
+          method: 'PATCH',
+          headers: cloudHeaders({ 'Prefer': 'return=representation' }),
+          body: JSON.stringify({ payload, revision: nextRev, updated_at: now, device: db.sync.deviceId })
+        });
+        if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
+        const updatedRows = await res.json();
+        if (Array.isArray(updatedRows) && updatedRows.length > 0) {
+          savedRow = updatedRows[0];
+          break;
+        }
+        continue;
+      } else {
+        const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
+          method: 'POST',
+          headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+          body: JSON.stringify([{ shop_id: CLOUD_SHOP_ID, payload, revision: nextRev, updated_at: now, device: db.sync.deviceId }])
+        });
+        if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
+        const savedRows = await res.json();
+        savedRow = Array.isArray(savedRows) && savedRows[0] ? savedRows[0] : { updated_at: now };
+        break;
+      }
     }
 
-    const snapshot = Object.assign({}, db, { sync: Object.assign({}, db.sync, { dirty: false }) });
-    const payload = await cloudEncrypt(JSON.stringify(snapshot));
-    const now = new Date().toISOString();
-    const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
-      method: 'POST',
-      headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-      body: JSON.stringify([{ shop_id: CLOUD_SHOP_ID, payload, revision: Date.now(), updated_at: now, device: db.sync.deviceId }])
-    });
-    if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
-    let serverAt = now;
-    try {
-      const savedRows = await res.json();
-      if (Array.isArray(savedRows) && savedRows[0] && savedRows[0].updated_at) serverAt = savedRows[0].updated_at;
-    } catch (_) {}
-    db.sync.dirty = false;
+    if (!savedRow) throw new Error('Server busy, please retry');
+    const serverAt = savedRow.updated_at || new Date().toISOString();
+    if ((db.sync.localUpdatedAt || 0) === pushStartLocalTs) {
+      db.sync.dirty = false;
+    }
     db.sync.lastCloudAt = serverAt;
-    db.sync.lastSyncAt = now;
+    db.sync.lastSyncAt = new Date().toISOString();
     applyRemoteGuard = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
     applyRemoteGuard = false;
-    saveCloudCfg({ lastSync: now, lastCloudAt: serverAt, lastError: '' });
+    saveCloudCfg({ lastSync: db.sync.lastSyncAt, lastCloudAt: serverAt, lastRevision: String(savedRow.revision || ''), lastError: '' });
     renderApp();
     if (cloudConfigured()) cloudSetStatus('Synced', 'on');
     if (!silent) showToast('Data safely merged & uploaded to server.');
@@ -3179,8 +4526,8 @@ async function cloudPush(silent, forceResetKey = false) {
     if (!silent) {
       if (msg.includes('Password')) {
         openConfirmModal(
-          'Server Par Purana Password Laga Hai',
-          'Server par maujood data kisi aur (ya purane) password se lock hai. Agar aap is naye password ko server par set karna chahte hain to "Set New Password" dabayein, warna dono mobiles par same purana password likhein.',
+          'Server Password Mismatch',
+          'Server data is encrypted with a different sync password. Click "Set New Password" to update the server with your new password, or enter the original shared password on all devices.',
           () => cloudPush(false, true),
           'Set New Password',
           true
@@ -3210,7 +4557,7 @@ async function cloudPull(silent, preloadedRow) {
     db.sync.dirty = false;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
     applyRemoteGuard = false;
-    saveCloudCfg({ lastSync: db.sync.lastSyncAt, lastCloudAt: row.updated_at, lastError: '' });
+    saveCloudCfg({ lastSync: db.sync.lastSyncAt, lastCloudAt: row.updated_at, lastRevision: String(row.revision || ''), lastError: '' });
     renderApp();
     notifyOtherDeviceEvents(prevLogIds, db.activityLog);
     if (cloudConfigured()) cloudSetStatus('Synced', 'on');
@@ -3235,9 +4582,10 @@ async function cloudSync(silent, force) {
     if (force === 'pull') { await cloudPull(silent); return; }
     const row = await cloudGetRemote();
     if (!row) { await cloudPush(silent); return; }
+    const remoteRev = (row.revision !== undefined && row.revision !== null) ? String(row.revision) : '';
     const remoteMs = Date.parse(row.updated_at) || 0;
     const lastMs = Date.parse(cloudCfg.lastCloudAt || '') || 0;
-    const remoteChanged = remoteMs > lastMs + 1000;
+    const remoteChanged = (remoteRev && remoteRev !== String(cloudCfg.lastRevision || '')) || (remoteMs > lastMs);
     if (db.sync.dirty) { await cloudPush(silent); return; }
     if (remoteChanged) { await cloudPull(silent, row); return; }
     cloudSetStatus('Synced', 'on');
@@ -3263,10 +4611,17 @@ function scheduleCloudSync(forcePush = false) {
     cloudSync(true, forcePush ? 'push' : undefined);
   }, 3000);
 }
-window.addEventListener('online', () => { renderTopbar(); if (cloudConfigured()) scheduleCloudSync(); });
+window.addEventListener('online', () => { renderTopbar(); if (cloudConfigured()) cloudSync(true); });
 window.addEventListener('offline', () => { renderTopbar(); if (cloudConfigured()) cloudSetStatus('Offline — queued', 'off'); });
-setTimeout(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 2500);
+window.addEventListener('focus', () => { if (cloudConfigured() && navigator.onLine) cloudSync(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudConfigured() && navigator.onLine) cloudSync(true); });
+setTimeout(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 1500);
 setInterval(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3500);
+setInterval(() => {
+  if (autoBackupCfg.enabled && autoBackupCfg.lastBackupDate !== getLocalDateStr()) {
+    runDailyLocalAutoBackup(false);
+  }
+}, 60000);
 
 function showToast(msg, duration = 2600) {
   const bar = $('#toastBar');
@@ -3294,25 +4649,34 @@ function syncMobileBillBar() {
 }
 
 function renderTopbar() {
-  const activeNav = NAV_ITEMS.find(n => n[0] === activeTab);
+  const topbar = $('#topbar');
+  if (!topbar) return;
+  if (activeTab !== 'sell') {
+    topbar.className = 'topbar vvip-pos-bar hidden-bar';
+    topbar.innerHTML = '';
+    return;
+  }
+  topbar.className = 'topbar vvip-pos-bar';
   const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const dateStr = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  const otherLogsCount = (db.activityLog || []).filter(ev => ev.device !== db.sync.deviceId).length;
+  const recent48h = getRecentNotifications(48);
+  const unreadCount = getUnreadNotifications().length;
+  const isOnline = cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err';
 
-  $('#topbar').innerHTML = `
+  topbar.innerHTML = `
     <div class="topbar-left">
-      <span class="topbar-title">${activeNav ? activeNav[2] : 'POS'}</span>
+      <span class="topbar-title">${esc(db.s.shop || 'Hamza Fish House')}</span>
       <span class="status-pill hide-mobile">${esc(dateStr)} · <span id="liveClock">${esc(nowStr)}</span></span>
     </div>
     <div class="topbar-right">
       ${db.heldBills.length > 0 ? `
         <button type="button" class="btn btn-warn btn-sm" data-open-held>${ICONS.pause} Held (${db.heldBills.length})</button>
       ` : ''}
-      <button type="button" class="btn btn-sm" data-open-activity title="View Sync Activity Log">
-        ${ICONS.bell} Activity${otherLogsCount > 0 ? ` (${otherLogsCount})` : ''}
+      <button type="button" class="btn btn-sm notif-btn ${unreadCount > 0 ? 'btn-warn' : ''}" data-open-activity title="Live Notifications (Last 48 Hours)">
+        ${ICONS.bell} <span>Notifications</span> ${unreadCount > 0 ? `<span class="notif-badge">${unreadCount} New</span>` : (recent48h.length > 0 ? `<span>(${recent48h.length})</span>` : '')}
       </button>
-      <button type="button" id="netStatusPill" class="status-pill ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'ok' : ''}" style="cursor:pointer" data-tab="vault">
-        <span class="status-dot ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? '' : 'closed'}"></span>${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'Online' : 'Offline'}
+      <button type="button" id="netStatusPill" class="status-pill ${isOnline ? 'ok' : ''}" style="cursor:pointer" data-tab="vault">
+        <span class="status-dot ${isOnline ? '' : 'closed'}"></span>${isOnline ? 'Online' : 'Offline'}
       </button>
     </div>
   `;
@@ -3326,7 +4690,7 @@ function renderApp() {
       <div class="brand-box">
         <div class="brand-mark">${ICONS.fish}</div>
         <div class="brand-meta">
-          <span class="brand-title">TideLine POS</span>
+          <span class="brand-title">Fish POS</span>
           <span class="brand-shop">${esc(db.s.shop)}</span>
         </div>
       </div>
@@ -3354,7 +4718,7 @@ function renderApp() {
     <div class="sidebar-footer">
       <div class="shift-pill" style="cursor:default">
         <span><span class="status-dot"></span>${esc(getActorName())}</span>
-        <span style="color:#6ee7b7;font-weight:700">Live</span>
+        <button type="button" class="cash-chip" style="padding:2px 8px;font-size:10.5px" data-lock-app title="Lock POS Screen">Lock</button>
       </div>
     </div>
   `;
@@ -3375,30 +4739,49 @@ function renderApp() {
 }
 
 function openActivityModal() {
-  const logs = (db.activityLog || []).slice(0, 40);
+  activityModalOpen = true;
+  const seenAt = getNotifSeenAt();
+  const all48h = getRecentNotifications(48);
+  const unreadList = all48h.filter(ev => ev.device !== db.sync.deviceId && (Date.parse(ev.at) || 0) > seenAt);
+  const otherList = all48h.filter(ev => ev.device !== db.sync.deviceId);
+  const logs = activityFilter === 'unread' ? unreadList : (activityFilter === 'other' ? otherList : all48h);
+
   $('#modalBackdrop').innerHTML = `
-    <div class="modal-box" style="max-width:540px" role="dialog" aria-modal="true">
-      <h3 class="panel-title">Sync &amp; Team Activity Log (${logs.length})</h3>
-      <p class="page-sub" style="margin:0 0 12px">Har device par kya add, update, sell ya delete hua — yahan sab dikhta hai.</p>
+    <div class="modal-box" style="max-width:580px" role="dialog" aria-modal="true">
+      <div class="hstack" style="justify-content:space-between;margin-bottom:6px">
+        <h3 class="panel-title" style="margin:0">Live Notifications · Last 48 Hours (${all48h.length})</h3>
+        ${unreadList.length > 0 ? `<button type="button" class="btn btn-primary btn-sm" data-mark-notifs-read>Mark All Read (${unreadList.length})</button>` : ''}
+      </div>
+      <p class="page-sub" style="margin:0 0 10px">Live feed of every sale, item, stock update, and change across devices for the last 48 hours.</p>
+      <div class="subtabs" style="margin-bottom:10px">
+        <button type="button" class="subtab-btn ${activityFilter === 'all' ? 'active' : ''}" data-notif-filter="all">All 48h (${all48h.length})</button>
+        <button type="button" class="subtab-btn ${activityFilter === 'other' ? 'active' : ''}" data-notif-filter="other">Other Devices (${otherList.length})</button>
+        <button type="button" class="subtab-btn ${activityFilter === 'unread' ? 'active' : ''}" data-notif-filter="unread">New / Unread (${unreadList.length})</button>
+      </div>
       <div style="max-height:360px;overflow-y:auto;margin-bottom:12px">
         ${logs.map(ev => {
           const isMe = ev.device === db.sync.deviceId;
+          const isNew = !isMe && (Date.parse(ev.at) || 0) > seenAt;
           return `
-            <div class="line-row" style="align-items:flex-start">
+            <div class="line-row ${isNew ? 'notif-row-new' : ''}" style="align-items:flex-start">
               <div class="line-main" style="cursor:default">
                 <div class="line-title">
                   <span class="act-badge ${esc(ev.kind || 'upd')}">${esc(ev.action)}</span>
                   <b style="margin-left:6px">${esc(ev.actor || 'User')}</b>
                   ${isMe ? '<small style="color:var(--muted)">(This Device)</small>' : '<small style="color:var(--ok);font-weight:700">(Other Device)</small>'}
+                  ${isNew ? '<span class="notif-new-tag">NEW</span>' : ''}
                 </div>
                 <div class="line-sub" style="color:var(--ink-secondary);margin-top:3px">${esc(ev.detail)}</div>
                 <div class="line-sub">${esc(new Date(ev.at).toLocaleString())}</div>
               </div>
             </div>
           `;
-        }).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">Abhi koi activity record nahi hui.</div>'}
+        }).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No notifications in the last 48 hours.</div>'}
       </div>
-      <button type="button" class="btn grow" style="width:100%" data-close>Close</button>
+      <div class="hstack">
+        ${cloudConfigured() ? `<button type="button" class="btn btn-primary grow" data-cloud-sync-now>Refresh Live Sync</button>` : ''}
+        <button type="button" class="btn grow" data-close>Close</button>
+      </div>
     </div>
   `;
   $('#modalBackdrop').style.display = 'flex';
@@ -3494,6 +4877,11 @@ function updateLiveModalCalc() {
 }
 
 function closeModal() {
+  if (activityModalOpen) {
+    activityModalOpen = false;
+    markAllNotificationsRead();
+    renderTopbar();
+  }
   $('#modalBackdrop').style.display = 'none';
   $('#modalBackdrop').innerHTML = '';
   openFormModal.handler = null;
@@ -3520,7 +4908,6 @@ function renderSellView() {
           <span class="catalog-meta-dot"></span>
           <span>${selectedCat ? esc(selectedCat) : 'All categories'}</span>
         </div>
-        <div id="posSuggestBar"></div>
         <div class="category-bar" role="tablist" aria-label="Categories">
           <button type="button" class="cat-pill ${selectedCat === '' ? 'active' : ''}" data-cat="">All Items</button>
           ${categories.map(c => `
@@ -3547,16 +4934,7 @@ function renderProductGrid() {
     return catMatch && textMatch;
   }).sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0));
 
-  const suggestBar = $('#posSuggestBar');
-  if (suggestBar) {
-    const topSuggested = db.p
-      .filter(item => (usage[String(item.id)] || 0) > 0 && (!q || (item.name + ' ' + item.cat).toLowerCase().includes(q)))
-      .sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0))
-      .slice(0, 5);
-    suggestBar.innerHTML = topSuggested.length
-      ? `<div class="suggest-bar"><span class="suggest-lbl">Suggested:</span>${topSuggested.map(it => `<button type="button" class="suggest-chip" data-add="${it.id}">${esc(it.name)} <small>(${usage[String(it.id)]})</small></button>`).join('')}</div>`
-      : '';
-  }
+
 
   const metaEl = document.querySelector('.catalog-meta');
   if (metaEl) {
@@ -4169,27 +5547,38 @@ function openProductModal(prodId) {
   const editing = prodId ? (findProd(prodId) || {}) : {};
   const isEdit = Boolean(prodId && editing.id);
   const cats = [...new Set(db.p.map(item => item.cat).filter(Boolean))];
+  const freqFish = getFrequentFishNames();
+  const freqSources = getFrequentSources();
   $('#modalBackdrop').innerHTML = `
     <div class="modal-box" style="max-width:560px" role="dialog" aria-modal="true">
       <h3 class="panel-title">${isEdit ? 'Edit Seafood Item' : 'Add New Seafood Item'}</h3>
       <datalist id="itemNameSuggestions">
-        ${(() => {
-          const u = getItemUsageMap();
-          return [...db.p].sort((a, b) => (u[String(b.id)] || 0) - (u[String(a.id)] || 0))
-            .map(i => `<option value="${esc(i.name)}"></option>`).join('');
-        })()}
+        ${freqFish.map(n => `<option value="${esc(n)}"></option>`).join('')}
       </datalist>
       <datalist id="catSuggestions">
         ${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}
       </datalist>
+      <datalist id="sourceSuggestions">
+        ${freqSources.map(src => `<option value="${esc(src)}"></option>`).join('')}
+      </datalist>
+      ${freqFish.length && !isEdit ? `
+        <div class="suggest-bar" style="margin:0 0 10px">
+          <span class="suggest-lbl">Top Fish:</span>
+          ${freqFish.slice(0, 2).map(n => `<button type="button" class="suggest-chip" data-fill-pfield="pName:${esc(n)}">${esc(n)}</button>`).join('')}
+        </div>
+      ` : ''}
       <div class="form-grid">
         <div class="field">
-          <label for="pName">Item Name</label>
+          <label for="pName">Fish / Item Name</label>
           <input id="pName" type="text" list="itemNameSuggestions" placeholder="e.g. Rahu, Surmai, Pomfret" value="${esc(editing.name || '')}">
         </div>
         <div class="field">
           <label for="pCat">Category</label>
           <input id="pCat" type="text" list="catSuggestions" placeholder="Freshwater, Marine, Shellfish" value="${esc(editing.cat || '')}">
+        </div>
+        <div class="field">
+          <label for="pSource">Source / Origin</label>
+          <input id="pSource" type="text" list="sourceSuggestions" placeholder="e.g. Harbor Boat, Wholesale Market" value="${esc(editing.source || '')}">
         </div>
         <div class="field">
           <label for="pUnit">Sold By</label>
@@ -4210,11 +5599,17 @@ function openProductModal(prodId) {
           <label for="pStock">${isEdit ? 'Current Stock' : 'Opening Stock'}</label>
           <input id="pStock" type="number" step="any" value="${esc(editing.stock ?? '')}">
         </div>
-        <div class="field" style="grid-column:1/-1">
-          <label for="pAddedBy">Added By (Device Name)</label>
+        <div class="field full-span">
+          <label for="pAddedBy">Added By (Device)</label>
           <input id="pAddedBy" type="text" readonly style="background:var(--surface-subtle);color:var(--muted);cursor:not-allowed" value="${esc(isEdit ? (editing.addedBy || getActorName()) : getActorName())}">
         </div>
       </div>
+      ${freqSources.length ? `
+        <div class="suggest-bar" style="margin:4px 0 8px">
+          <span class="suggest-lbl">Recent Sources:</span>
+          ${freqSources.slice(0, 2).map(src => `<button type="button" class="suggest-chip" data-fill-pfield="pSource:${esc(src)}">${esc(src)}</button>`).join('')}
+        </div>
+      ` : ''}
       <div class="hstack" style="margin-top:12px">
         <button type="button" class="btn btn-dark grow" id="btnModalSaveProd">${isEdit ? 'Update Item' : 'Save Item'}</button>
         <button type="button" class="btn" data-close>Cancel</button>
@@ -4369,7 +5764,7 @@ function renderStockTableRows() {
     const marginPct = item.price > 0 ? Math.round((marginAmt / item.price) * 100) : 0;
     return `
       <tr>
-        <td><b>${esc(item.name)}</b></td>
+        <td><b>${esc(item.name)}</b>${item.source ? `<div style="font-size:11px;color:var(--muted)">From: ${esc(item.source)}</div>` : ''}</td>
         <td><span class="cat-badge">${esc(item.cat || 'Seafood')}</span></td>
         <td>${esc(item.unit)}</td>
         <td><input class="inline-rate" type="number" min="0" step="any" value="${esc(item.price)}" data-rate-id="${item.id}" aria-label="Rate for ${esc(item.name)}"></td>
@@ -4403,9 +5798,11 @@ function saveProductForm(fromModal) {
 
   const addedBy = $('#pAddedBy') ? $('#pAddedBy').value.trim() : '';
   setLastActor(addedBy);
+  const srcVal = $('#pSource') ? $('#pSource').value.trim() : '';
   const payload = {
     name,
     cat: $('#pCat').value.trim() || 'General',
+    source: srcVal,
     unit: $('#pUnit').value,
     price: Math.max(0, +rawPrice || 0),
     cost: Math.max(0, +$('#pCost').value || 0),
@@ -4560,32 +5957,35 @@ function renderHistoryView() {
     <div class="page-header">
       <div>
         <h2>Sales History</h2>
-        <p class="page-sub">Search invoices, filter by payment method, download PDFs, and process refunds.</p>
+        <p class="page-sub">Search invoices, track collections &amp; profit, download PDFs, and process refunds.</p>
       </div>
       <div class="action-toolbar">
         <div class="dropdown-wrap">
           <button type="button" class="btn" data-toggle-menu="histExportMenu">${ICONS.download} Export ▾</button>
           <div class="dropdown-menu" id="histExportMenu">
             <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} PDF Report (.pdf)</button>
+            <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} Full System PDF (.pdf)</button>
             <button type="button" class="dropdown-item" data-export-csv>${ICONS.download} Sales CSV (.csv)</button>
           </div>
         </div>
       </div>
     </div>
+
+    <div class="kpi-grid" id="histKpiGrid"></div>
+
     <div class="panel">
-      <div class="hstack" style="margin-bottom:12px;flex-wrap:wrap">
-        <div class="field grow" style="margin:0;min-width:190px">
-          <input id="histSearch" type="search" placeholder="Search by invoice # or customer name…" value="${esc(histQuery)}">
+      <div class="hist-filter-bar">
+        <div class="field grow" style="margin:0;min-width:200px">
+          <input id="histSearch" type="search" placeholder="Search by invoice #, customer, or fish item…" value="${esc(histQuery)}">
         </div>
-        <div class="field" style="width:140px;margin:0">
+        <div class="field" style="width:145px;margin:0">
           <select id="histRange">
             <option value="today" ${histScope === 'today' ? 'selected' : ''}>Today</option>
             <option value="week" ${histScope === 'week' ? 'selected' : ''}>Last 7 Days</option>
             <option value="all" ${histScope === 'all' ? 'selected' : ''}>All Time</option>
           </select>
         </div>
-        <div class="field" style="width:150px;margin:0">
+        <div class="field" style="width:155px;margin:0">
           <select id="histPay">
             <option value="">All Payments</option>
             ${['Cash', 'Card', 'Online Transfer', 'Credit'].map(m => `<option value="${m}" ${histPayFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
@@ -4609,30 +6009,81 @@ function renderHistoryList() {
       (histScope === 'today' && dt.toDateString() === todayStr) ||
       (histScope === 'week' && dt.getTime() >= weekCutoff);
     const payOk = !histPayFilter || s.pay === histPayFilter;
-    const textOk = !q || String(s.no).toLowerCase().includes(q) || String(s.cust || '').toLowerCase().includes(q);
+    const itemNames = (s.items || []).map(it => it.name).join(' ').toLowerCase();
+    const textOk = !q || String(s.no).toLowerCase().includes(q) || String(s.cust || '').toLowerCase().includes(q) || itemNames.includes(q);
     return scopeOk && payOk && textOk;
   });
 
-  const sumRevenue = sumBy(matches, s => s.total);
-  $('#historyList').innerHTML = `
-    <p class="page-sub" style="margin:0 0 10px"><b>${matches.length}</b> invoice(s) · Total: <b>${fmtMoney(sumRevenue)}</b></p>
-    ${matches.map(s => `
-      <div class="line-row">
-        <div class="line-main" style="cursor:default">
-          <div class="line-title">#${s.no} · ${esc(s.cust)}</div>
-          <div class="line-sub">
-            ${esc(new Date(s.date).toLocaleString())} · ${esc(s.pay)}
-            ${s.due > 0 ? ` · <b style="color:var(--bad)">Due ${fmtMoney(s.due)}</b>` : ''}
+  const sumRevenue = round2(sumBy(matches, s => s.total));
+  const sumPaid = round2(sumBy(matches, s => Math.min(s.paid || 0, s.total || 0)));
+  const sumDue = round2(sumBy(matches, s => s.due || 0));
+  const sumProfit = round2(sumBy(matches, s => s.profit || 0));
+
+  const kpiGrid = $('#histKpiGrid');
+  if (kpiGrid) {
+    kpiGrid.innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-label">Invoices Found</span>
+        <div class="kpi-value">${matches.length}</div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Sales</span>
+        <div class="kpi-value">${fmtMoney(sumRevenue)}</div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Amount Collected</span>
+        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(sumPaid)}</div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Credit Due</span>
+        <div class="kpi-value" style="color:${sumDue > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(sumDue)}</div>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Gross Profit</span>
+        <div class="kpi-value" style="color:var(--brand)">${fmtMoney(sumProfit)}</div>
+      </div>
+    `;
+  }
+
+  const payClass = pay => {
+    if (pay === 'Cash') return 'cash';
+    if (pay === 'Card') return 'card';
+    if (pay === 'Online Transfer') return 'online';
+    return 'credit';
+  };
+
+  $('#historyList').innerHTML = matches.map(s => {
+    const itemsStr = (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)})`).join(', ');
+    return `
+      <div class="hist-card">
+        <div class="hist-card-left">
+          <div class="hist-card-top">
+            <span class="inv-pill">#${s.no}</span>
+            <span class="hist-cust">${esc(s.cust)}</span>
+            <span class="pay-badge ${payClass(s.pay)}">${esc(s.pay)}</span>
+            ${s.due > 0 ? `<span class="due-badge">Due ${fmtMoney(s.due)}</span>` : ''}
+          </div>
+          <div class="hist-items-preview" title="${esc(itemsStr)}">${esc(itemsStr || 'No items')}</div>
+          <div class="hist-meta">
+            <span>${esc(new Date(s.date).toLocaleString())}</span>
+            <span>${(s.items || []).length} item(s)</span>
+            ${s.updatedBy ? `<span>By: <b>${esc(s.updatedBy)}</b></span>` : ''}
           </div>
         </div>
-        <div class="hstack" style="gap:6px">
-          <b style="font-variant-numeric:tabular-nums">${fmtMoney(s.total)}</b>
-          <button type="button" class="btn btn-primary btn-sm" data-view-sale="${s.id}">Receipt</button>
-          <button type="button" class="btn btn-danger btn-sm" data-refund-sale="${s.id}">Refund</button>
+        <div class="hist-card-right">
+          <div class="hist-amt-box">
+            <div class="hist-total">${fmtMoney(s.total)}</div>
+            <div class="hist-sub-amt">Paid ${fmtMoney(s.paid)}${s.disc > 0 ? ` · Disc ${fmtMoney(s.disc)}` : ''}</div>
+          </div>
+          <div class="hist-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-view-sale="${s.id}">Receipt</button>
+            <button type="button" class="btn btn-pdf btn-sm" data-pdf-sale="${s.id}" title="Download Invoice PDF">${ICONS.file} PDF</button>
+            <button type="button" class="btn btn-danger btn-sm" data-refund-sale="${s.id}">Refund</button>
+          </div>
         </div>
       </div>
-    `).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No invoices found.</div>'}
-  `;
+    `;
+  }).join('') || '<div style="text-align:center;color:var(--muted);padding:28px 12px">No matching invoices found for this filter.</div>';
 }
 
 /* 5. ANALYTICS, EXPENSES & SHIFTS */
@@ -4792,17 +6243,55 @@ function renderReportsView() {
 function renderVaultView() {
   const s = db.s;
   const fsSupported = typeof window.showSaveFilePicker === 'function';
-  const recentLogs = (db.activityLog || []).slice(0, 8);
+  const dirSupported = typeof window.showDirectoryPicker === 'function';
+  const recentLogs = getRecentNotifications(48).slice(0, 8);
+  const todayFile = `fishpos-autobackup-${getLocalDateStr()}.json`;
+  const needsAuth = Boolean(autoBackupDirHandle && autoBackupPermState !== 'granted');
 
   $('#viewRoot').innerHTML = `
     <div class="page-header">
       <div>
         <h2>Backup & Data Vault</h2>
-        <p class="page-sub">Multi-device smart merge sync, password protection, and local offline backups.</p>
+        <p class="page-sub">Full system PDF export, daily local auto-backup with date, and multi-device sync.</p>
       </div>
       <div class="action-toolbar">
+        <button type="button" class="btn btn-pdf" data-export-pdf>${ICONS.file} Export Full System PDF</button>
         <button type="button" class="btn btn-dark" data-export-json>${ICONS.download} Download Backup</button>
         <button type="button" class="btn" data-import-json>${ICONS.upload} Import / Restore</button>
+      </div>
+    </div>
+
+    <div class="panel autobackup-panel">
+      <div class="cloud-head" style="margin-bottom:10px">
+        <div class="cloud-title">
+          <span class="cloud-ico" style="background:#ecfdf5;color:#047857">${ICONS.disk}</span>
+          <div>
+            <h3>Daily Local Auto-Backup (Offline &amp; Online · Dated File)</h3>
+            <p>Select your local folder path once. The system automatically saves a new dated local backup file (<b>${esc(todayFile)}</b>) every day — works offline and online, stored locally on your device.</p>
+          </div>
+        </div>
+        <span class="cloud-status ${autoBackupCfg.enabled ? 'on' : 'off'}">${autoBackupCfg.enabled ? 'AUTO ON' : 'OFF'}</span>
+      </div>
+
+      <div class="cloud-toggle-wrap">
+        <span class="cloud-toggle-label">Daily Local Auto-Backup</span>
+        <button type="button" class="cloud-toggle-btn ${autoBackupCfg.enabled ? 'on' : ''}" data-autobackup-toggle aria-pressed="${autoBackupCfg.enabled ? 'true' : 'false'}">
+          <span class="sw-track"><span class="sw-thumb"></span></span>
+          <span class="sw-text">${autoBackupCfg.enabled ? 'ON' : 'OFF'}</span>
+        </button>
+      </div>
+
+      <div class="cloud-actions">
+        ${dirSupported ? `<button type="button" class="btn btn-primary" data-pick-autobackup-dir>${ICONS.disk} ${autoBackupCfg.folderName ? 'Change Folder Path' : 'Choose Local Folder Path'}</button>` : ''}
+        ${needsAuth ? `<button type="button" class="btn btn-warn" data-auth-autobackup-dir>Authorize Folder (${esc(autoBackupCfg.folderName)})</button>` : ''}
+        <button type="button" class="btn" data-run-autobackup-now>${ICONS.download} Save Today's Backup Now</button>
+      </div>
+
+      <div class="autobackup-meta">
+        <span>Selected Folder: <b>${esc(autoBackupCfg.folderName || (dirSupported ? 'Not selected yet' : 'Browser uses IndexedDB Daily Vault'))}</b></span>
+        <span>Today's File: <b>${esc(todayFile)}</b></span>
+        <span>Last Auto-Saved: <b>${autoBackupCfg.lastBackupAt ? esc(new Date(autoBackupCfg.lastBackupAt).toLocaleString()) : 'Never'}</b></span>
+        ${autoBackupCfg.lastError ? `<span style="color:var(--bad)">Note: <b>${esc(autoBackupCfg.lastError)}</b></span>` : ''}
       </div>
     </div>
 
@@ -4812,7 +6301,7 @@ function renderVaultView() {
           <span class="cloud-ico">${ICONS.share}</span>
           <div>
             <h3>Multi-Device Cloud Sync (Smart Merge)</h3>
-            <p>Dono devices par ek hi <b>Sync Password</b> rakhein. Kisi ka bhi data overwrite/delete nahi hoga — har item, stock aur sale merge hogi. Delete sirf tab hoga jab koi user khud delete kare.</p>
+            <p>Use the same <b>Sync Password</b> across all devices. Items, stock, and sales merge automatically without overwriting — deletions only sync when explicitly deleted.</p>
           </div>
         </div>
         <span class="cloud-status ${cloudStatusClass()}" id="cloudStatusPill">${cloudStatusLabel()}</span>
@@ -4829,7 +6318,7 @@ function renderVaultView() {
       <div class="form-grid cloud-form">
         <div class="field" style="margin-bottom:0">
           <label for="cloudDeviceName">Your Name / Device Label</label>
-          <input id="cloudDeviceName" type="text" placeholder="e.g. Main Shop, Bhai (Mandi)" value="${esc(cloudCfg.deviceName)}">
+          <input id="cloudDeviceName" type="text" placeholder="e.g. Main Counter, Harbor Dock" value="${esc(cloudCfg.deviceName)}">
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="cloudSyncPass">Shared Sync Password (Same on all devices)</label>
@@ -4868,7 +6357,7 @@ function renderVaultView() {
             </div>
           </div>
         `;
-      }).join('') || '<div style="text-align:center;color:var(--muted);padding:12px">Abhi koi sync activity nahi hai.</div>'}
+      }).join('') || '<div style="text-align:center;color:var(--muted);padding:12px">No sync activity recorded yet.</div>'}
     </div>
 
     <div class="vault-grid">
@@ -4907,13 +6396,13 @@ function renderVaultView() {
         <div class="vault-card-head">
           <div class="vault-ico" style="background:#fff1f2;color:#9f1239">${ICONS.file}</div>
           <div>
-            <h3>PDF Business Report (.pdf)</h3>
-            <p>Generates an offline A4 PDF with Profit & Loss, Stock Rates, Credit & Recent Invoices.</p>
+            <h3>Full System PDF Export (.pdf)</h3>
+            <p>Professional aligned A4 PDF with all 10 system sections in sequence: Settings, P&amp;L, Inventory, Purchases, Credit, Payments, Invoices, Expenses, Wastage &amp; 48h Log.</p>
           </div>
         </div>
-        <div class="page-sub">Works 100% offline with zero internet required.</div>
+        <div class="page-sub">100% offline · Zero overlap · Clean aligned tables.</div>
         <div class="hstack">
-          <button type="button" class="btn btn-pdf grow" data-export-pdf>${ICONS.file} Download PDF Report</button>
+          <button type="button" class="btn btn-pdf grow" data-export-pdf>${ICONS.file} Export Full System PDF</button>
           <button type="button" class="btn btn-csv" data-export-inv-csv>${ICONS.download} Stock CSV</button>
         </div>
       </div>
@@ -5038,6 +6527,21 @@ function renderSettingsView() {
   `;
 }
 
+function reStampRestoredDb(restored) {
+  const now = Date.now();
+  const cols = ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'];
+  cols.forEach(col => {
+    if (Array.isArray(restored[col])) {
+      restored[col].forEach(item => {
+        if (item && typeof item === 'object') item.updatedAt = now;
+      });
+    }
+  });
+  restored.tombstones = {};
+  if (restored.s) restored.s.updatedAt = now;
+  return restored;
+}
+
 function handleBackupFileObject(file) {
   if (!file) return;
   const reader = new FileReader();
@@ -5052,12 +6556,14 @@ function handleBackupFileObject(file) {
         `Restore "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers)? Everything will return to the exact state saved in this file.`,
         async () => {
           await createOfflineSnapshot('Auto-Backup Before File Restore');
-          db = normalizeDb(parsed);
+          db = reStampRestoredDb(normalizeDb(parsed));
+          logActivity('upd', 'Backup Restored', `${db.p.length} items, ${db.sales.length} sales`);
           editingProdId = null;
           activeTab = 'sell';
           persist();
           renderApp();
-          showToast('Full backup restored. All data is back as before.');
+          if (cloudConfigured()) cloudPush(false, true);
+          showToast('Full backup restored & synced to server.');
         },
         'Restore Backup'
       );
@@ -5077,12 +6583,12 @@ const ACTIONS = {
       cloudLastStatus = { text: 'Syncing in 3s…', kind: 'busy' };
       updateCloudToggleUi();
       scheduleCloudSync(true);
-      showToast('Cloud Sync ON — data 3 sec mein merge & upload hoga.');
+      showToast('Cloud Sync enabled — merging and uploading in 3 seconds.');
     } else {
       clearTimeout(cloudTimer);
       cloudLastStatus = { text: 'OFF', kind: 'off' };
       updateCloudToggleUi();
-      showToast('Cloud Sync OFF — ab data server par nahi jayega.');
+      showToast('Cloud Sync disabled — data remains local.');
     }
   },
   'save-cloud-cfg': () => {
@@ -5096,14 +6602,14 @@ const ACTIONS = {
   },
   'cloud-reset-key': () => {
     if (!cloudConfigured()) {
-      showToast('Pehle Auto Server Sync ON karein.');
+      showToast('Please enable Auto Server Sync first.');
       return;
     }
     const passVal = ($('#cloudSyncPass') ? $('#cloudSyncPass').value.trim() : cloudCfg.syncPass);
     if (passVal !== undefined) saveCloudCfg({ syncPass: passVal, lastError: '' });
     openConfirmModal(
-      'Server Password Update Karein?',
-      'Is device ka data naye password ke saath server par save ho jayega. Iske baad dusre mobile par bhi bilkul yahi naya password daalein.',
+      'Update Server Sync Password?',
+      'Your local data will be re-encrypted and saved to the server with this new password. Enter the exact same password on all other devices.',
       () => cloudPush(false, true),
       'Update Server Password',
       true
@@ -5111,12 +6617,56 @@ const ACTIONS = {
   },
   'cloud-sync-now': () => {
     if (!cloudConfigured()) {
-      showToast('Pehle Auto Server Sync ON karein.');
+      showToast('Please enable Auto Server Sync first.');
       return;
     }
     cloudSync(false, db.sync.dirty ? 'push' : 'pull');
   },
   'open-activity': openActivityModal,
+  'notif-filter': val => {
+    activityFilter = val || 'all';
+    openActivityModal();
+  },
+  'mark-notifs-read': () => {
+    markAllNotificationsRead();
+    renderTopbar();
+    openActivityModal();
+    showToast('All notifications marked as read.');
+  },
+  'autobackup-toggle': () => {
+    const next = !autoBackupCfg.enabled;
+    saveAutoBackupCfg({ enabled: next, lastError: '' });
+    if (next && !autoBackupDirHandle && typeof window.showDirectoryPicker === 'function') {
+      showToast('Auto-Backup enabled — please choose your local folder path once.');
+    } else if (next) {
+      runDailyLocalAutoBackup(true);
+    }
+    renderVaultView();
+  },
+  'pick-autobackup-dir': async () => {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      showToast('Folder path selection requires Chrome or Edge.');
+      return;
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      autoBackupDirHandle = handle;
+      autoBackupPermState = 'granted';
+      await saveDirHandleToIdb(handle);
+      saveAutoBackupCfg({ enabled: true, folderName: handle.name || 'Selected Folder', lastError: '' });
+      await runDailyLocalAutoBackup(true);
+      renderVaultView();
+    } catch (err) {
+      if (err && err.name !== 'AbortError') showToast('Could not select folder.');
+    }
+  },
+  'auth-autobackup-dir': async () => {
+    await runDailyLocalAutoBackup(true);
+    renderVaultView();
+  },
+  'run-autobackup-now': async () => {
+    await runDailyLocalAutoBackup(true);
+  },
   tab: val => {
     activeTab = val;
     billDrawerOpen = false;
@@ -5304,6 +6854,7 @@ const ACTIONS = {
   checkout: processCheckout,
   'open-drawer': () => setBillDrawer(true),
   'close-drawer': () => setBillDrawer(false),
+  'lock-app': () => lockAppSession(),
   close: closeModal,
   print: () => window.print(),
   'wa-share': shareReceiptOnWhatsApp,
@@ -5364,8 +6915,8 @@ const ACTIONS = {
         ['qty', `Quantity Received (${prod.unit})`, 'number', ''],
         ['cost', `Purchase Cost per ${prod.unit}`, 'number', prod.cost],
         ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()],
-        ['sup', 'Supplier / Boat / Mandi (Optional)', 'text', '']
-      ],
+        ['sup', 'Supplier / Origin', 'text', prod.source || '', getFrequentSources().length ? null : undefined]
+      ].map(f => f.slice(0, 4)),
       vals => {
         const qty = +vals.qty;
         const cost = Math.max(0, +vals.cost || 0);
@@ -5379,6 +6930,10 @@ const ACTIONS = {
         const totalStock = prevStock + qty;
         prod.cost = round2(((prevStock * prod.cost) + (qty * cost)) / totalStock);
         prod.stock = round2(prod.stock + qty);
+        if (vals.sup) {
+          prod.source = vals.sup;
+          db.buys.push(stampRecord({ id: Date.now(), date: new Date().toISOString(), pid: prod.id, name: prod.name, qty, cost, sup: vals.sup }));
+        }
         prod.addedBy = actor;
         prod.addedAt = new Date().toISOString();
         stampRecord(prod);
@@ -5529,6 +7084,10 @@ const ACTIONS = {
     const sale = db.sales.find(s => s.id == val);
     if (sale) openReceiptModal(sale);
   },
+  'pdf-sale': val => {
+    const sale = db.sales.find(s => s.id == val);
+    if (sale) downloadInvoicePdf(sale);
+  },
   'refund-sale': val => {
     const sale = db.sales.find(s => s.id == val);
     if (!sale) return;
@@ -5608,7 +7167,7 @@ const ACTIONS = {
   },
   'save-settings': () => {
     const s = db.s;
-    s.shop = $('#setShop').value.trim() || 'TideLine Seafood Market';
+    s.shop = $('#setShop').value.trim() || 'Hamza Fish House';
     s.phone = $('#setPhone').value.trim();
     s.addr = $('#setAddr').value.trim();
     const curVal = $('#setCur').value.trim();
@@ -5704,21 +7263,33 @@ const ACTIONS = {
     showToast('Credit Ledger CSV exported.');
   },
   'reset-all': () => {
-    openConfirmModal(
+    openFormModal(
       'Reset All Application Data',
-      'This will permanently clear all items, sales, customers, and settings back to factory defaults. An offline safety snapshot will be created first.',
-      async () => {
-        await createOfflineSnapshot('Pre-Reset Safety Backup');
-        db = defaultState();
-        checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
-        editingProdId = null;
-        activeTab = 'sell';
-        persist();
-        renderApp();
-        showToast('Application reset to defaults.');
+      [
+        ['resetPass', 'Enter Current Time Password (HHMM) to Reset System', 'password', '']
+      ],
+      vals => {
+        const entered = String(vals.resetPass || '').replace(/[:\s]/g, '');
+        if (!entered) {
+          showToast('Please enter the current time password.');
+          return false;
+        }
+        if (!isValid12HrTimePass(entered)) {
+          showToast('Incorrect password! Enter current 12-hour time (e.g. 1150).');
+          return false;
+        }
+        (async () => {
+          await createOfflineSnapshot('Pre-Reset Safety Backup');
+          db = defaultState();
+          checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
+          editingProdId = null;
+          activeTab = 'sell';
+          persist();
+          renderApp();
+          showToast('Application reset to defaults.');
+        })();
       },
-      'Reset Everything',
-      true
+      'Verify & Reset Everything'
     );
   }
 };
@@ -5743,6 +7314,22 @@ document.addEventListener('click', e => {
   }
   if (e.target.id === 'billSidebar') {
     setBillDrawer(false);
+    return;
+  }
+
+  const fillBtn = e.target.closest('[data-fill-pfield]');
+  if (fillBtn) {
+    const raw = fillBtn.dataset.fillPfield;
+    const colonIdx = raw.indexOf(':');
+    if (colonIdx > 0) {
+      const fId = raw.slice(0, colonIdx);
+      const fVal = raw.slice(colonIdx + 1);
+      const el = document.getElementById(fId);
+      if (el) {
+        el.value = fVal;
+        el.focus();
+      }
+    }
     return;
   }
 
@@ -5913,9 +7500,101 @@ window.addEventListener('beforeprint', () => {
 });
 window.addEventListener('afterprint', () => document.body.classList.remove('printing-receipt'));
 
+
+const LOGIN_SESSION_KEY = 'tideline_login_at_v1';
+const LOGIN_TTL_MS = 12 * 3600 * 1000;
+
+function isValid12HrTimePass(raw) {
+  const entered = String(raw || '').replace(/[:\s]/g, '');
+  if (!entered) return false;
+  const check = dt => {
+    const h12 = dt.getHours() % 12 || 12;
+    const mm = String(dt.getMinutes()).padStart(2, '0');
+    const p12Pad = String(h12).padStart(2, '0') + mm;
+    const p12NoPad = String(h12) + mm;
+    return entered === p12Pad || entered === p12NoPad;
+  };
+  const now = new Date();
+  const grace = new Date(now.getTime() - 15000);
+  return check(now) || check(grace);
+}
+
+function isLoginSessionValid() {
+  try {
+    const ts = +localStorage.getItem(LOGIN_SESSION_KEY) || 0;
+    return ts > 0 && (Date.now() - ts) < LOGIN_TTL_MS;
+  } catch (_) {
+    return false;
+  }
+}
+
+function showLoginGate() {
+  document.body.classList.add('locked-screen');
+  const gate = $('#loginGate');
+  const titleEl = $('#loginShopTitle');
+  if (titleEl) titleEl.textContent = (db && db.s && db.s.shop) ? db.s.shop : 'Hamza Fish House';
+  if (gate) {
+    gate.classList.add('open');
+    const inp = $('#loginPassInput');
+    const err = $('#loginErr');
+    if (err) err.textContent = '';
+    if (inp) {
+      inp.value = '';
+      setTimeout(() => inp.focus(), 60);
+    }
+  }
+}
+
+function unlockAppSession() {
+  try { localStorage.setItem(LOGIN_SESSION_KEY, String(Date.now())); } catch (_) {}
+  document.body.classList.remove('locked-screen');
+  const gate = $('#loginGate');
+  if (gate) gate.classList.remove('open');
+  renderApp();
+}
+
+function lockAppSession() {
+  try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (_) {}
+  showLoginGate();
+}
+
+function enforce12HrSession() {
+  if (!isLoginSessionValid()) {
+    showLoginGate();
+  }
+}
+
+const loginFormEl = $('#loginForm');
+if (loginFormEl) {
+  loginFormEl.addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $('#loginPassInput');
+    const err = $('#loginErr');
+    const val = inp ? inp.value : '';
+    if (!isValid12HrTimePass(val)) {
+      if (err) err.textContent = 'Invalid passcode. Enter current 12-hour local time (HHMM).';
+      if (inp) { inp.focus(); inp.select(); }
+      return;
+    }
+    unlockAppSession();
+    showToast('Unlocked for 12 hours.');
+  });
+}
+
+enforce12HrSession();
+setInterval(enforce12HrSession, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) enforce12HrSession();
+});
+
 renderApp();
 requestPersistentStorage();
 recoverFromIdbIfNeeded();
+loadDirHandleFromIdb().then(() => {
+  if (autoBackupCfg.enabled && autoBackupCfg.lastBackupDate !== getLocalDateStr()) {
+    runDailyLocalAutoBackup(false);
+  }
+});
 </script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
