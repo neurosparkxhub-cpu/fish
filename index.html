@@ -3049,9 +3049,9 @@ function b64decode(str) {
   return bytes;
 }
 
-async function cloudDeriveKey() {
+async function cloudDeriveKey(passOverride) {
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey('raw', enc.encode(activeSyncPass()), 'PBKDF2', false, ['deriveKey']);
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(passOverride || activeSyncPass()), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + CLOUD_SHOP_ID), iterations: 150000, hash: 'SHA-256' },
     baseKey,
@@ -3066,10 +3066,10 @@ async function cloudEncrypt(text) {
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
   return b64encode(iv) + '.' + b64encode(ct);
 }
-async function cloudDecrypt(payload) {
+async function cloudDecrypt(payload, passOverride) {
   const parts = String(payload || '').split('.');
   if (parts.length !== 2) throw new Error('Bad encrypted payload');
-  const key = await cloudDeriveKey();
+  const key = await cloudDeriveKey(passOverride);
   try {
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: b64decode(parts[0]) },
@@ -3117,17 +3117,26 @@ function notifyOtherDeviceEvents(prevLogIds, mergedLog) {
   }
 }
 
-async function cloudPush(silent) {
+async function cloudPush(silent, forceResetKey = false) {
   if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return false; }
   try {
     cloudSetStatus('Merging & Uploading…', 'busy');
     const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
-    const existingRow = await cloudGetRemote();
+    const existingRow = forceResetKey ? null : await cloudGetRemote();
     let mergedDb = db;
 
     if (existingRow && existingRow.payload) {
-      const remoteJson = await cloudDecrypt(existingRow.payload);
+      let remoteJson;
+      try {
+        remoteJson = await cloudDecrypt(existingRow.payload);
+      } catch (decErr) {
+        if (activeSyncPass() !== CLOUD_PASS) {
+          remoteJson = await cloudDecrypt(existingRow.payload, CLOUD_PASS);
+        } else {
+          throw decErr;
+        }
+      }
       const remoteParsed = JSON.parse(remoteJson);
       mergedDb = mergeDatabases(db, remoteParsed);
       applyRemoteGuard = true;
@@ -3167,7 +3176,19 @@ async function cloudPush(silent) {
     const msg = err.message || 'network error';
     saveCloudCfg({ lastError: msg });
     if (cloudConfigured()) cloudSetStatus(msg.includes('Password') ? 'Wrong Password' : 'Sync error', 'err');
-    if (!silent) showToast('Cloud sync failed: ' + msg);
+    if (!silent) {
+      if (msg.includes('Password')) {
+        openConfirmModal(
+          'Server Par Purana Password Laga Hai',
+          'Server par maujood data kisi aur (ya purane) password se lock hai. Agar aap is naye password ko server par set karna chahte hain to "Set New Password" dabayein, warna dono mobiles par same purana password likhein.',
+          () => cloudPush(false, true),
+          'Set New Password',
+          true
+        );
+      } else {
+        showToast('Cloud sync failed: ' + msg);
+      }
+    }
     return false;
   }
 }
@@ -3427,10 +3448,13 @@ function openFormModal(title, fields, onSubmit, confirmLabel = 'Confirm', showWe
             ${afterFirst}
           `;
         }
+        const isRo = f[2] === 'readonly';
+        const inpType = isRo ? 'text' : (f[2] || 'number');
+        const roAttr = isRo ? 'readonly style="background:var(--surface-subtle);color:var(--muted);cursor:not-allowed"' : '';
         return `
           <div class="field">
             <label for="fld_${f[0]}">${esc(f[1])}</label>
-            <input id="fld_${f[0]}" type="${f[2] || 'number'}" step="any" min="0" placeholder="${f[2] === 'text' || f[2] === 'tel' ? '' : '0'}" value="${esc(f[3] ?? '')}">
+            <input id="fld_${f[0]}" type="${inpType}" step="any" min="0" placeholder="${inpType === 'text' || inpType === 'tel' ? '' : '0'}" value="${esc(f[3] ?? '')}" ${roAttr}>
           </div>
           ${afterFirst}
         `;
@@ -4187,8 +4211,8 @@ function openProductModal(prodId) {
           <input id="pStock" type="number" step="any" value="${esc(editing.stock ?? '')}">
         </div>
         <div class="field" style="grid-column:1/-1">
-          <label for="pAddedBy">Added By (Optional)</label>
-          <input id="pAddedBy" type="text" placeholder="Name (optional)" value="${esc(editing.addedBy || getActorName())}">
+          <label for="pAddedBy">Added By (Device Name)</label>
+          <input id="pAddedBy" type="text" readonly style="background:var(--surface-subtle);color:var(--muted);cursor:not-allowed" value="${esc(isEdit ? (editing.addedBy || getActorName()) : getActorName())}">
         </div>
       </div>
       <div class="hstack" style="margin-top:12px">
@@ -4816,6 +4840,7 @@ function renderVaultView() {
       <div class="cloud-actions">
         <button type="button" class="btn btn-primary" data-save-cloud-cfg>Save Name &amp; Password</button>
         <button type="button" class="btn" data-cloud-sync-now>Sync &amp; Merge Now</button>
+        <button type="button" class="btn btn-warn" data-cloud-reset-key>Set New Password on Server</button>
         <button type="button" class="btn" data-open-activity>${ICONS.bell} Activity Log (${(db.activityLog || []).length})</button>
       </div>
 
@@ -5069,6 +5094,21 @@ const ACTIONS = {
     showToast('Device name & Sync password saved.');
     if (cloudConfigured()) cloudSync(false, 'push');
   },
+  'cloud-reset-key': () => {
+    if (!cloudConfigured()) {
+      showToast('Pehle Auto Server Sync ON karein.');
+      return;
+    }
+    const passVal = ($('#cloudSyncPass') ? $('#cloudSyncPass').value.trim() : cloudCfg.syncPass);
+    if (passVal !== undefined) saveCloudCfg({ syncPass: passVal, lastError: '' });
+    openConfirmModal(
+      'Server Password Update Karein?',
+      'Is device ka data naye password ke saath server par save ho jayega. Iske baad dusre mobile par bhi bilkul yahi naya password daalein.',
+      () => cloudPush(false, true),
+      'Update Server Password',
+      true
+    );
+  },
   'cloud-sync-now': () => {
     if (!cloudConfigured()) {
       showToast('Pehle Auto Server Sync ON karein.');
@@ -5178,7 +5218,7 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp', 'tel', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getActorName()]
+        ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()]
       ],
       vals => {
         if (!vals.name) {
@@ -5323,7 +5363,7 @@ const ACTIONS = {
       [
         ['qty', `Quantity Received (${prod.unit})`, 'number', ''],
         ['cost', `Purchase Cost per ${prod.unit}`, 'number', prod.cost],
-        ['addedBy', 'Added By (Optional)', 'text', getActorName()],
+        ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()],
         ['sup', 'Supplier / Boat / Mandi (Optional)', 'text', '']
       ],
       vals => {
@@ -5358,7 +5398,7 @@ const ACTIONS = {
       [
         ['qty', `Quantity Lost (${prod.unit})`, 'number', ''],
         ['reason', 'Reason', 'select', 'Spoilage', ['Spoilage', 'Ice Melt / Shrinkage', 'Trimming Loss', 'Damaged', 'Other']],
-        ['addedBy', 'Recorded By (Optional)', 'text', getActorName()]
+        ['addedBy', 'Recorded By (Device Name)', 'readonly', getActorName()]
       ],
       vals => {
         const qty = +vals.qty;
@@ -5395,7 +5435,7 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp Number', 'tel', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getActorName()]
+        ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()]
       ],
       vals => {
         if (!vals.name) {
@@ -5527,7 +5567,7 @@ const ACTIONS = {
       [
         ['cat', 'Category', 'select', 'Ice & Cooling', ['Ice & Cooling', 'Bags & Packing', 'Staff Wages', 'Transport / Fuel', 'Rent & Utilities', 'Other']],
         ['amt', `Amount (${db.s.cur.trim() || 'Amt'})`, 'number', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getActorName()],
+        ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()],
         ['note', 'Description (Optional)', 'text', '']
       ],
       vals => {
