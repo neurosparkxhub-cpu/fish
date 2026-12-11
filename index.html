@@ -1939,7 +1939,7 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 }
 /*TL-PRO END*/
 
-/* === FINAL PRINT / VIEWER SAFETY (keeps app visible in document viewers) === */
+/* === FINAL PRINT / VIEWER SAFETY === */
 @media print{
   html,body{background:#fff!important}
   .app-shell{display:flex!important}
@@ -1956,7 +1956,7 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
   @page receipt{size:80mm auto;margin:3mm}
 }
 
-/* === MOBILE ENFORCEMENT (must stay last) === */
+/* === MOBILE ENFORCEMENT === */
 @media (max-width:780px){
   html,body{width:100%;overflow-x:hidden}
   .app-shell{display:flex!important;flex-direction:column!important;min-height:100dvh}
@@ -2070,7 +2070,7 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
   .pay-seg{grid-template-columns:repeat(2,1fr)!important}
 }
 
-/* Mobile modals: readable fields & touch-friendly buttons */
+/* Mobile modals */
 @media (max-width:780px){
   #modalBackdrop{padding:10px!important;align-items:flex-end!important}
   .modal-box{width:100%!important;max-width:100%!important;max-height:94dvh!important;padding:18px 15px calc(20px + env(safe-area-inset-bottom))!important;border-radius:18px 18px 0 0!important}
@@ -2207,11 +2207,11 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 .cloud-status.err{background:#fdeef0;color:#b4232c}
 .cloud-status.off{background:#f1f5f9;color:#64748b}
 .cloud-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-.cloud-actions{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.cloud-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}
 .cloud-meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11.5px;color:var(--muted);padding:10px 12px;border:1px solid #e6edf5;border-radius:9px;background:#fbfdff}
 .cloud-meta b{color:var(--ink-secondary)}
 .cloud-note{margin:10px 0 0;font-size:11px;line-height:1.5;color:#7a889c}
-.cloud-toggle-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff}
+.cloud-toggle-wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;margin-bottom:12px}
 .cloud-toggle-label{font-size:13.5px;font-weight:700;color:var(--ink)}
 .cloud-toggle-btn{display:inline-flex;align-items:center;gap:10px;padding:7px 14px 7px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#475569;font-size:12.5px;font-weight:700;cursor:pointer;transition:all .18s ease}
 .cloud-toggle-btn .sw-track{width:38px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;transition:background .18s ease;flex-shrink:0}
@@ -2219,6 +2219,11 @@ td input.inline-rate{border-radius:7px;border-color:var(--border-strong)}
 .cloud-toggle-btn.on{background:#e8f8f1;border-color:#6ee7b7;color:#065f46}
 .cloud-toggle-btn.on .sw-track{background:#10b981}
 .cloud-toggle-btn.on .sw-thumb{transform:translateX(16px)}
+.act-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.act-badge.add{background:#ecfdf5;color:#047857}
+.act-badge.upd{background:#eff6ff;color:#1d4ed8}
+.act-badge.del{background:#fef2f2;color:#b91c1c}
+.act-badge.sale{background:#fef3c7;color:#92400e}
 @media(max-width:780px){
   .cloud-form{grid-template-columns:1fr!important}
   .cloud-actions .btn{flex:1 1 100%;width:100%}
@@ -2273,11 +2278,12 @@ const ICONS = {
   file: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
   sheet: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
   disk: '<svg class="ico" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
-  fish: '<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 0 1 0-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>'
+  fish: '<svg class="ico" viewBox="0 0 24 24"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 0 1 0-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>',
+  bell: '<svg class="ico" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'
 };
 
 const defaultState = () => ({
-  ver: 3,
+  ver: 4,
   s: {
     shop: 'TideLine Seafood Market',
     phone: '+92 300 1234567',
@@ -2288,7 +2294,8 @@ const defaultState = () => ({
     cf: 50,
     foot: 'Thank you for your business. Fresh catch daily.',
     seq: 1001,
-    lb: 0
+    lb: 0,
+    updatedAt: 0
   },
   p: [],
   c: [],
@@ -2301,6 +2308,8 @@ const defaultState = () => ({
   shifts: [],
   activeShift: null,
   cart: [],
+  tombstones: {},
+  activityLog: [],
   sync: {
     deviceId: (() => { try { let d = localStorage.getItem('tideline_device_id'); if (!d) { d = 'dev-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('tideline_device_id', d); } return d; } catch (_) { return 'dev-local'; } })(),
     dirty: false,
@@ -2316,7 +2325,7 @@ function normalizeDb(raw) {
     return base;
   }
   return {
-    ver: 3,
+    ver: 4,
     s: Object.assign(base.s, raw.s),
     p: Array.isArray(raw.p) ? raw.p : base.p,
     c: Array.isArray(raw.c) ? raw.c : [],
@@ -2329,6 +2338,8 @@ function normalizeDb(raw) {
     shifts: Array.isArray(raw.shifts) ? raw.shifts : [],
     activeShift: null,
     cart: Array.isArray(raw.cart) ? raw.cart : [],
+    tombstones: (raw.tombstones && typeof raw.tombstones === 'object') ? raw.tombstones : {},
+    activityLog: Array.isArray(raw.activityLog) ? raw.activityLog : [],
     sync: Object.assign(base.sync, raw.sync || {})
   };
 }
@@ -2358,6 +2369,124 @@ const sumBy = (arr, fn) => arr.reduce((acc, item) => acc + fn(item), 0);
 const round2 = n => Math.round((+n || 0) * 100) / 100;
 const getLastActor = () => { try { return localStorage.getItem('tideline_last_actor') || ''; } catch (_) { return ''; } };
 const setLastActor = name => { const v = String(name || '').trim(); if (v) { try { localStorage.setItem('tideline_last_actor', v); } catch (_) {} } };
+const getActorName = () => {
+  if (typeof cloudCfg !== 'undefined' && cloudCfg.deviceName && cloudCfg.deviceName.trim()) {
+    return cloudCfg.deviceName.trim();
+  }
+  return getLastActor() || db.sync.deviceId;
+};
+
+/* RECORD STAMPING, TOMBSTONES & MULTI-USER ACTIVITY LOG */
+function stampRecord(rec) {
+  if (!rec || typeof rec !== 'object') return rec;
+  rec.updatedAt = Date.now();
+  rec.updatedBy = getActorName();
+  rec.device = db.sync.deviceId;
+  return rec;
+}
+
+function markDeleted(col, id) {
+  if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = {};
+  const now = Date.now();
+  db.tombstones[`${col}:${id}`] = now;
+  const cutoff = now - 30 * 864e5;
+  Object.keys(db.tombstones).forEach(k => {
+    if (db.tombstones[k] < cutoff) delete db.tombstones[k];
+  });
+}
+
+function logActivity(kind, action, detail) {
+  if (!Array.isArray(db.activityLog)) db.activityLog = [];
+  db.activityLog.unshift({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    at: new Date().toISOString(),
+    actor: getActorName(),
+    device: db.sync.deviceId,
+    kind: kind || 'upd',
+    action: action || 'Updated',
+    detail: detail || ''
+  });
+  if (db.activityLog.length > 100) {
+    db.activityLog = db.activityLog.slice(0, 100);
+  }
+}
+
+function recTimestamp(item) {
+  if (!item || typeof item !== 'object') return 0;
+  if (typeof item.updatedAt === 'number' && item.updatedAt > 0) return item.updatedAt;
+  const d = item.addedAt || item.date || item.savedAt || '';
+  const ms = Date.parse(d);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function mergeArrayById(col, localArr, remoteArr, tombstones) {
+  const map = new Map();
+  const ingest = list => {
+    (Array.isArray(list) ? list : []).forEach(item => {
+      if (!item || item.id === undefined || item.id === null) return;
+      const idStr = String(item.id);
+      const delTs = tombstones[`${col}:${idStr}`] || 0;
+      const itemTs = recTimestamp(item);
+      if (delTs > itemTs) return;
+      const existing = map.get(idStr);
+      if (!existing || itemTs > recTimestamp(existing)) {
+        map.set(idStr, item);
+      }
+    });
+  };
+  ingest(remoteArr);
+  ingest(localArr);
+  const merged = Array.from(map.values());
+  if (col === 'sales' || col === 'custPayments' || col === 'waste' || col === 'expenses' || col === 'heldBills') {
+    merged.sort((a, b) => recTimestamp(b) - recTimestamp(a));
+  }
+  return merged;
+}
+
+function mergeDatabases(localRaw, remoteRaw) {
+  const local = normalizeDb(localRaw);
+  const remote = normalizeDb(remoteRaw);
+
+  const tombstones = Object.assign({}, remote.tombstones || {});
+  Object.entries(local.tombstones || {}).forEach(([k, ts]) => {
+    tombstones[k] = Math.max(tombstones[k] || 0, +ts || 0);
+  });
+
+  const lSetTs = +local.s.updatedAt || 0;
+  const rSetTs = +remote.s.updatedAt || 0;
+  const newerSettings = rSetTs > lSetTs ? Object.assign({}, remote.s) : Object.assign({}, local.s);
+  newerSettings.seq = Math.max(+local.s.seq || 1001, +remote.s.seq || 1001);
+  newerSettings.lb = Math.max(+local.s.lb || 0, +remote.s.lb || 0);
+  newerSettings.updatedAt = Math.max(lSetTs, rSetTs);
+
+  const actMap = new Map();
+  [...(remote.activityLog || []), ...(local.activityLog || [])].forEach(ev => {
+    if (ev && ev.id && !actMap.has(ev.id)) actMap.set(ev.id, ev);
+  });
+  const activityLog = Array.from(actMap.values())
+    .sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0))
+    .slice(0, 100);
+
+  return {
+    ver: 4,
+    s: newerSettings,
+    p: mergeArrayById('p', local.p, remote.p, tombstones),
+    c: mergeArrayById('c', local.c, remote.c, tombstones),
+    custPayments: mergeArrayById('custPayments', local.custPayments, remote.custPayments, tombstones),
+    sales: mergeArrayById('sales', local.sales, remote.sales, tombstones),
+    buys: mergeArrayById('buys', local.buys, remote.buys, tombstones),
+    waste: mergeArrayById('waste', local.waste, remote.waste, tombstones),
+    expenses: mergeArrayById('expenses', local.expenses, remote.expenses, tombstones),
+    heldBills: mergeArrayById('heldBills', local.heldBills, remote.heldBills, tombstones),
+    shifts: mergeArrayById('shifts', local.shifts, remote.shifts, tombstones),
+    activeShift: null,
+    cart: local.cart,
+    tombstones,
+    activityLog,
+    sync: local.sync
+  };
+}
+
 function getItemUsageMap() {
   const counts = {};
   (db.sales || []).forEach(s => {
@@ -2836,7 +2965,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 
 
 /* =========================================================
-   CLOUD SYNC (Supabase REST + AES-GCM, 3s auto-upload toggle)
+   CLOUD SYNC (Supabase REST + AES-GCM + Record-Level Merge)
    ========================================================= */
 const CLOUD_CFG_KEY = 'tideline_cloud_cfg_v1';
 const CLOUD_URL = 'https://hxfrnhxkcxgcvpilfvro.supabase.co';
@@ -2864,12 +2993,14 @@ function loadCloudCfg() {
     const raw = JSON.parse(localStorage.getItem(CLOUD_CFG_KEY)) || {};
     return {
       enabled: Boolean(raw.enabled),
+      deviceName: raw.deviceName || '',
+      syncPass: raw.syncPass || '',
       lastSync: raw.lastSync || '',
       lastCloudAt: raw.lastCloudAt || '',
       lastError: raw.lastError || ''
     };
   } catch (_) {
-    return { enabled: false, lastSync: '', lastCloudAt: '', lastError: '' };
+    return { enabled: false, deviceName: '', syncPass: '', lastSync: '', lastCloudAt: '', lastError: '' };
   }
 }
 function saveCloudCfg(cfg) {
@@ -2878,6 +3009,9 @@ function saveCloudCfg(cfg) {
 }
 function cloudConfigured() {
   return Boolean(cloudCfg.enabled);
+}
+function activeSyncPass() {
+  return (cloudCfg.syncPass && cloudCfg.syncPass.trim()) ? cloudCfg.syncPass.trim() : CLOUD_PASS;
 }
 function cloudSetStatus(text, kind) {
   cloudLastStatus = { text: text, kind: kind || '' };
@@ -2917,7 +3051,7 @@ function b64decode(str) {
 
 async function cloudDeriveKey() {
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey('raw', enc.encode(CLOUD_PASS), 'PBKDF2', false, ['deriveKey']);
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(activeSyncPass()), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + CLOUD_SHOP_ID), iterations: 150000, hash: 'SHA-256' },
     baseKey,
@@ -2936,12 +3070,16 @@ async function cloudDecrypt(payload) {
   const parts = String(payload || '').split('.');
   if (parts.length !== 2) throw new Error('Bad encrypted payload');
   const key = await cloudDeriveKey();
-  const plain = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: b64decode(parts[0]) },
-    key,
-    b64decode(parts[1])
-  );
-  return new TextDecoder().decode(plain);
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: b64decode(parts[0]) },
+      key,
+      b64decode(parts[1])
+    );
+    return new TextDecoder().decode(plain);
+  } catch (_) {
+    throw new Error('Wrong Sync Password (decrypt failed)');
+  }
 }
 
 function cloudHeaders(extra) {
@@ -2967,11 +3105,38 @@ async function cloudGetRemote() {
   const rows = await res.json();
   return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
+
+function notifyOtherDeviceEvents(prevLogIds, mergedLog) {
+  const newlyArrived = (mergedLog || []).filter(ev =>
+    ev && ev.id && !prevLogIds.has(ev.id) && ev.device !== db.sync.deviceId
+  );
+  if (newlyArrived.length > 0) {
+    const latest = newlyArrived[0];
+    const more = newlyArrived.length > 1 ? ` (+${newlyArrived.length - 1} more)` : '';
+    showToast(`${latest.actor}: ${latest.action} — ${latest.detail}${more}`, 4200);
+  }
+}
+
 async function cloudPush(silent) {
   if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return false; }
   try {
-    cloudSetStatus('Uploading…', 'busy');
+    cloudSetStatus('Merging & Uploading…', 'busy');
+    const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
+    const existingRow = await cloudGetRemote();
+    let mergedDb = db;
+
+    if (existingRow && existingRow.payload) {
+      const remoteJson = await cloudDecrypt(existingRow.payload);
+      const remoteParsed = JSON.parse(remoteJson);
+      mergedDb = mergeDatabases(db, remoteParsed);
+      applyRemoteGuard = true;
+      db = mergedDb;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+      applyRemoteGuard = false;
+      notifyOtherDeviceEvents(prevLogIds, db.activityLog);
+    }
+
     const snapshot = Object.assign({}, db, { sync: Object.assign({}, db.sync, { dirty: false }) });
     const payload = await cloudEncrypt(JSON.stringify(snapshot));
     const now = new Date().toISOString();
@@ -2992,30 +3157,33 @@ async function cloudPush(silent) {
     applyRemoteGuard = true;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
     applyRemoteGuard = false;
-    saveCloudCfg({ lastSync: now, lastCloudAt: now, lastError: '' });
+    saveCloudCfg({ lastSync: now, lastCloudAt: serverAt, lastError: '' });
+    renderApp();
     if (cloudConfigured()) cloudSetStatus('Synced', 'on');
-    if (!silent) showToast('Data server par upload ho gaya.');
+    if (!silent) showToast('Data safely merged & uploaded to server.');
     return true;
   } catch (err) {
+    applyRemoteGuard = false;
     const msg = err.message || 'network error';
     saveCloudCfg({ lastError: msg });
-    if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
-    if (!silent) showToast('Cloud upload failed: ' + msg);
+    if (cloudConfigured()) cloudSetStatus(msg.includes('Password') ? 'Wrong Password' : 'Sync error', 'err');
+    if (!silent) showToast('Cloud sync failed: ' + msg);
     return false;
   }
 }
-async function cloudPull(silent) {
+
+async function cloudPull(silent, preloadedRow) {
   if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline', 'off'); return false; }
   try {
     cloudSetStatus('Downloading…', 'busy');
-    const row = await cloudGetRemote();
-    if (!row) return false;
+    const row = preloadedRow || await cloudGetRemote();
+    if (!row || !row.payload) return false;
+    const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
     const json = await cloudDecrypt(row.payload);
     const parsed = JSON.parse(json);
-    await createOfflineSnapshot('Before Cloud Pull');
     applyRemoteGuard = true;
-    db = normalizeDb(parsed);
+    db = mergeDatabases(db, parsed);
     db.sync.lastCloudAt = row.updated_at;
     db.sync.lastSyncAt = new Date().toISOString();
     db.sync.dirty = false;
@@ -3023,16 +3191,20 @@ async function cloudPull(silent) {
     applyRemoteGuard = false;
     saveCloudCfg({ lastSync: db.sync.lastSyncAt, lastCloudAt: row.updated_at, lastError: '' });
     renderApp();
+    notifyOtherDeviceEvents(prevLogIds, db.activityLog);
     if (cloudConfigured()) cloudSetStatus('Synced', 'on');
-    if (!silent) showToast('Cloud data restore ho gaya.');
+    if (!silent) showToast('Server data merged with your device.');
     return true;
   } catch (err) {
     applyRemoteGuard = false;
-    saveCloudCfg({ lastError: err && err.message ? err.message : 'pull error' });
-    if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
+    const msg = err && err.message ? err.message : 'pull error';
+    saveCloudCfg({ lastError: msg });
+    if (cloudConfigured()) cloudSetStatus(msg.includes('Password') ? 'Wrong Password' : 'Sync error', 'err');
+    if (!silent) showToast('Sync error: ' + msg);
     return false;
   }
 }
+
 async function cloudSync(silent, force) {
   if (cloudBusy || !cloudConfigured()) return;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return; }
@@ -3044,9 +3216,9 @@ async function cloudSync(silent, force) {
     if (!row) { await cloudPush(silent); return; }
     const remoteMs = Date.parse(row.updated_at) || 0;
     const lastMs = Date.parse(cloudCfg.lastCloudAt || '') || 0;
-    const remoteChanged = remoteMs > lastMs + 2000;
-    if (remoteChanged && !db.sync.dirty) { await cloudPull(silent); return; }
+    const remoteChanged = remoteMs > lastMs + 1000;
     if (db.sync.dirty) { await cloudPush(silent); return; }
+    if (remoteChanged) { await cloudPull(silent, row); return; }
     cloudSetStatus('Synced', 'on');
   } catch (err) {
     const msg = err.message || 'network error';
@@ -3056,6 +3228,7 @@ async function cloudSync(silent, force) {
     cloudBusy = false;
   }
 }
+
 function scheduleCloudSync(forcePush = false) {
   clearTimeout(cloudTimer);
   if (!cloudConfigured()) return;
@@ -3071,8 +3244,8 @@ function scheduleCloudSync(forcePush = false) {
 }
 window.addEventListener('online', () => { renderTopbar(); if (cloudConfigured()) scheduleCloudSync(); });
 window.addEventListener('offline', () => { renderTopbar(); if (cloudConfigured()) cloudSetStatus('Offline — queued', 'off'); });
-setTimeout(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3000);
-setInterval(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3000);
+setTimeout(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 2500);
+setInterval(() => { if (cloudConfigured() && navigator.onLine) cloudSync(true); }, 3500);
 
 function showToast(msg, duration = 2600) {
   const bar = $('#toastBar');
@@ -3103,6 +3276,7 @@ function renderTopbar() {
   const activeNav = NAV_ITEMS.find(n => n[0] === activeTab);
   const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   const dateStr = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+  const otherLogsCount = (db.activityLog || []).filter(ev => ev.device !== db.sync.deviceId).length;
 
   $('#topbar').innerHTML = `
     <div class="topbar-left">
@@ -3113,9 +3287,9 @@ function renderTopbar() {
       ${db.heldBills.length > 0 ? `
         <button type="button" class="btn btn-warn btn-sm" data-open-held>${ICONS.pause} Held (${db.heldBills.length})</button>
       ` : ''}
-      <span class="status-pill hide-mobile">
-        <span class="status-dot"></span>Single Active Shift
-      </span>
+      <button type="button" class="btn btn-sm" data-open-activity title="View Sync Activity Log">
+        ${ICONS.bell} Activity${otherLogsCount > 0 ? ` (${otherLogsCount})` : ''}
+      </button>
       <button type="button" id="netStatusPill" class="status-pill ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'ok' : ''}" style="cursor:pointer" data-tab="vault">
         <span class="status-dot ${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? '' : 'closed'}"></span>${cloudConfigured() && navigator.onLine && cloudLastStatus.kind !== 'err' ? 'Online' : 'Offline'}
       </button>
@@ -3158,7 +3332,7 @@ function renderApp() {
     </div>
     <div class="sidebar-footer">
       <div class="shift-pill" style="cursor:default">
-        <span><span class="status-dot"></span>Single Active Shift</span>
+        <span><span class="status-dot"></span>${esc(getActorName())}</span>
         <span style="color:#6ee7b7;font-weight:700">Live</span>
       </div>
     </div>
@@ -3177,6 +3351,36 @@ function renderApp() {
   };
   views[activeTab]();
   syncMobileBillBar();
+}
+
+function openActivityModal() {
+  const logs = (db.activityLog || []).slice(0, 40);
+  $('#modalBackdrop').innerHTML = `
+    <div class="modal-box" style="max-width:540px" role="dialog" aria-modal="true">
+      <h3 class="panel-title">Sync &amp; Team Activity Log (${logs.length})</h3>
+      <p class="page-sub" style="margin:0 0 12px">Har device par kya add, update, sell ya delete hua — yahan sab dikhta hai.</p>
+      <div style="max-height:360px;overflow-y:auto;margin-bottom:12px">
+        ${logs.map(ev => {
+          const isMe = ev.device === db.sync.deviceId;
+          return `
+            <div class="line-row" style="align-items:flex-start">
+              <div class="line-main" style="cursor:default">
+                <div class="line-title">
+                  <span class="act-badge ${esc(ev.kind || 'upd')}">${esc(ev.action)}</span>
+                  <b style="margin-left:6px">${esc(ev.actor || 'User')}</b>
+                  ${isMe ? '<small style="color:var(--muted)">(This Device)</small>' : '<small style="color:var(--ok);font-weight:700">(Other Device)</small>'}
+                </div>
+                <div class="line-sub" style="color:var(--ink-secondary);margin-top:3px">${esc(ev.detail)}</div>
+                <div class="line-sub">${esc(new Date(ev.at).toLocaleString())}</div>
+              </div>
+            </div>
+          `;
+        }).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">Abhi koi activity record nahi hui.</div>'}
+      </div>
+      <button type="button" class="btn grow" style="width:100%" data-close>Close</button>
+    </div>
+  `;
+  $('#modalBackdrop').style.display = 'flex';
 }
 
 /* CUSTOM MODALS */
@@ -3603,7 +3807,7 @@ function finalizeSaleTransaction() {
     };
   });
 
-  const sale = {
+  const sale = stampRecord({
     id: Date.now(),
     no: db.s.seq++,
     date: new Date().toISOString(),
@@ -3620,18 +3824,24 @@ function finalizeSaleTransaction() {
     due: totals.due,
     change: totals.change,
     profit: round2(totals.sub - totals.disc - sumBy(items, item => item.cost * item.qty))
-  };
+  });
+  db.s.updatedAt = Date.now();
 
   items.forEach(item => {
     const prod = findProd(item.id);
-    if (prod) prod.stock = round2(prod.stock - item.qty);
+    if (prod) {
+      prod.stock = round2(prod.stock - item.qty);
+      stampRecord(prod);
+    }
   });
 
   if (cust && totals.due > 0) {
     cust.bal = round2((cust.bal || 0) + totals.due);
+    stampRecord(cust);
   }
 
   db.sales.unshift(sale);
+  logActivity('sale', `Invoice #${sale.no}`, `${sale.cust} · ${fmtMoney(sale.total)} (${items.map(i => i.name + ' ' + fmtQty(i.unit, i.qty)).join(', ')})`);
   db.cart = [];
   checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
   billDrawerOpen = false;
@@ -3978,7 +4188,7 @@ function openProductModal(prodId) {
         </div>
         <div class="field" style="grid-column:1/-1">
           <label for="pAddedBy">Added By (Optional)</label>
-          <input id="pAddedBy" type="text" placeholder="Name (optional)" value="${esc(editing.addedBy || getLastActor())}">
+          <input id="pAddedBy" type="text" placeholder="Name (optional)" value="${esc(editing.addedBy || getActorName())}">
         </div>
       </div>
       <div class="hstack" style="margin-top:12px">
@@ -4143,7 +4353,7 @@ function renderStockTableRows() {
         <td style="color:${marginAmt >= 0 ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${fmtMoney(marginAmt)} <small style="color:var(--muted)">(${marginPct}%)</small></td>
         <td><span class="stock-chip ${state}" style="margin:0">${fmtQty(item.unit, item.stock)}</span></td>
         <td>
-          ${item.addedBy ? `<b>${esc(item.addedBy)}</b>` : ''}
+          ${item.updatedBy || item.addedBy ? `<b>${esc(item.updatedBy || item.addedBy)}</b>` : ''}
           <div style="font-size:11px;color:var(--muted)">${item.addedAt ? esc(new Date(item.addedAt).toLocaleString()) : '—'}</div>
         </td>
         <td>
@@ -4176,15 +4386,21 @@ function saveProductForm(fromModal) {
     price: Math.max(0, +rawPrice || 0),
     cost: Math.max(0, +$('#pCost').value || 0),
     stock: round2(+$('#pStock').value || 0),
-    addedBy,
+    addedBy: addedBy || getActorName(),
     addedAt: new Date().toISOString()
   };
 
   if (editingProdId) {
     const target = findProd(editingProdId);
-    if (target) Object.assign(target, payload);
+    if (target) {
+      Object.assign(target, payload);
+      stampRecord(target);
+      logActivity('upd', 'Item Updated', `${target.name} · ${fmtMoney(target.price)}/${target.unit} · Stock ${fmtQty(target.unit, target.stock)}`);
+    }
   } else {
-    db.p.push({ id: Date.now(), ...payload });
+    const newProd = stampRecord({ id: Date.now(), ...payload });
+    db.p.push(newProd);
+    logActivity('add', 'New Item Added', `${newProd.name} · ${fmtMoney(newProd.price)}/${newProd.unit} · Stock ${fmtQty(newProd.unit, newProd.stock)}`);
   }
 
   editingProdId = null;
@@ -4399,7 +4615,6 @@ function renderHistoryList() {
 function renderReportsView() {
   const sameDay = iso => new Date(iso).toDateString();
   const todayStr = new Date().toDateString();
-  const todayKey = new Date().toISOString().slice(0, 10);
 
   const todaySales = db.sales.filter(s => sameDay(s.date) === todayStr);
   const todayWaste = db.waste.filter(w => sameDay(w.date) === todayStr);
@@ -4553,12 +4768,13 @@ function renderReportsView() {
 function renderVaultView() {
   const s = db.s;
   const fsSupported = typeof window.showSaveFilePicker === 'function';
+  const recentLogs = (db.activityLog || []).slice(0, 8);
 
   $('#viewRoot').innerHTML = `
     <div class="page-header">
       <div>
         <h2>Backup & Data Vault</h2>
-        <p class="page-sub">Download and restore local backups and export reports without internet.</p>
+        <p class="page-sub">Multi-device smart merge sync, password protection, and local offline backups.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-export-json>${ICONS.download} Download Backup</button>
@@ -4571,20 +4787,63 @@ function renderVaultView() {
         <div class="cloud-title">
           <span class="cloud-ico">${ICONS.share}</span>
           <div>
-            <h3>Cloud Sync</h3>
-            <p>ON karne par data 3 second mein auto server par upload hoga. OFF karne par data server par nahi jayega.</p>
+            <h3>Multi-Device Cloud Sync (Smart Merge)</h3>
+            <p>Dono devices par ek hi <b>Sync Password</b> rakhein. Kisi ka bhi data overwrite/delete nahi hoga — har item, stock aur sale merge hogi. Delete sirf tab hoga jab koi user khud delete kare.</p>
           </div>
         </div>
         <span class="cloud-status ${cloudStatusClass()}" id="cloudStatusPill">${cloudStatusLabel()}</span>
       </div>
 
       <div class="cloud-toggle-wrap">
-        <span class="cloud-toggle-label">Auto Server Upload</span>
+        <span class="cloud-toggle-label">Auto Server Sync (3 sec)</span>
         <button type="button" id="cloudToggleBtn" class="cloud-toggle-btn ${cloudCfg.enabled ? 'on' : ''}" data-cloud-toggle aria-pressed="${cloudCfg.enabled ? 'true' : 'false'}">
           <span class="sw-track"><span class="sw-thumb"></span></span>
           <span class="sw-text">${cloudCfg.enabled ? 'ON' : 'OFF'}</span>
         </button>
       </div>
+
+      <div class="form-grid cloud-form">
+        <div class="field" style="margin-bottom:0">
+          <label for="cloudDeviceName">Your Name / Device Label</label>
+          <input id="cloudDeviceName" type="text" placeholder="e.g. Main Shop, Bhai (Mandi)" value="${esc(cloudCfg.deviceName)}">
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="cloudSyncPass">Shared Sync Password (Same on all devices)</label>
+          <input id="cloudSyncPass" type="password" placeholder="Enter shared password" value="${esc(cloudCfg.syncPass)}">
+        </div>
+      </div>
+
+      <div class="cloud-actions">
+        <button type="button" class="btn btn-primary" data-save-cloud-cfg>Save Name &amp; Password</button>
+        <button type="button" class="btn" data-cloud-sync-now>Sync &amp; Merge Now</button>
+        <button type="button" class="btn" data-open-activity>${ICONS.bell} Activity Log (${(db.activityLog || []).length})</button>
+      </div>
+
+      <div class="cloud-meta">
+        <span>Device ID: <b>${esc(db.sync.deviceId)}</b></span>
+        <span>Last Sync: <b>${cloudCfg.lastSync ? esc(new Date(cloudCfg.lastSync).toLocaleString()) : 'Never'}</b></span>
+        ${cloudCfg.lastError ? `<span style="color:var(--bad)">Error: <b>${esc(cloudCfg.lastError)}</b></span>` : ''}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">
+        <span>Recent Sync &amp; Team Activity</span>
+        <button type="button" class="btn btn-sm" data-open-activity>View All</button>
+      </h3>
+      ${recentLogs.map(ev => {
+        const isMe = ev.device === db.sync.deviceId;
+        return `
+          <div class="snap-row">
+            <div>
+              <span class="act-badge ${esc(ev.kind || 'upd')}">${esc(ev.action)}</span>
+              <b style="margin-left:6px">${esc(ev.actor || 'User')}</b>
+              <small style="color:${isMe ? 'var(--muted)' : 'var(--ok)'};font-weight:700">${isMe ? ' (You)' : ' (Other Device)'}</small>
+              <div class="line-sub">${esc(ev.detail)} · ${esc(new Date(ev.at).toLocaleString())}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div style="text-align:center;color:var(--muted);padding:12px">Abhi koi sync activity nahi hai.</div>'}
     </div>
 
     <div class="vault-grid">
@@ -4793,7 +5052,7 @@ const ACTIONS = {
       cloudLastStatus = { text: 'Syncing in 3s…', kind: 'busy' };
       updateCloudToggleUi();
       scheduleCloudSync(true);
-      showToast('Cloud Sync ON — data 3 sec mein server par upload hoga.');
+      showToast('Cloud Sync ON — data 3 sec mein merge & upload hoga.');
     } else {
       clearTimeout(cloudTimer);
       cloudLastStatus = { text: 'OFF', kind: 'off' };
@@ -4801,6 +5060,23 @@ const ACTIONS = {
       showToast('Cloud Sync OFF — ab data server par nahi jayega.');
     }
   },
+  'save-cloud-cfg': () => {
+    const devName = ($('#cloudDeviceName') ? $('#cloudDeviceName').value.trim() : '');
+    const passVal = ($('#cloudSyncPass') ? $('#cloudSyncPass').value.trim() : '');
+    if (devName) setLastActor(devName);
+    saveCloudCfg({ deviceName: devName, syncPass: passVal, lastError: '' });
+    renderApp();
+    showToast('Device name & Sync password saved.');
+    if (cloudConfigured()) cloudSync(false, 'push');
+  },
+  'cloud-sync-now': () => {
+    if (!cloudConfigured()) {
+      showToast('Pehle Auto Server Sync ON karein.');
+      return;
+    }
+    cloudSync(false, db.sync.dirty ? 'push' : 'pull');
+  },
+  'open-activity': openActivityModal,
   tab: val => {
     activeTab = val;
     billDrawerOpen = false;
@@ -4902,17 +5178,18 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp', 'tel', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getLastActor()]
+        ['addedBy', 'Added By (Optional)', 'text', getActorName()]
       ],
       vals => {
         if (!vals.name) {
           showToast('Customer name is required.');
           return false;
         }
-        const actor = (vals.addedBy || '').trim();
+        const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        const newCust = { id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, addedBy: actor, addedAt: new Date().toISOString() };
+        const newCust = stampRecord({ id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, addedBy: actor, addedAt: new Date().toISOString() });
         db.c.push(newCust);
+        logActivity('add', 'Customer Added', `${newCust.name}`);
         checkoutUi.cid = String(newCust.id);
         persist();
         renderBillSheet();
@@ -4940,13 +5217,13 @@ const ACTIONS = {
   'hold-bill': () => {
     if (!db.cart.length) return;
     const cust = db.c.find(c => String(c.id) === String(checkoutUi.cid));
-    db.heldBills.unshift({
+    db.heldBills.unshift(stampRecord({
       id: Date.now(),
       savedAt: new Date().toISOString(),
       label: cust ? cust.name : `Walk-in (${db.cart.length} items)`,
       cart: db.cart.map(x => ({ ...x })),
       checkoutUi: { ...checkoutUi }
-    });
+    }));
     db.cart = [];
     checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
     persist();
@@ -4959,16 +5236,17 @@ const ACTIONS = {
     const held = db.heldBills[idx];
     if (!held) return;
     if (db.cart.length > 0) {
-      db.heldBills.push({
+      db.heldBills.push(stampRecord({
         id: Date.now(),
         savedAt: new Date().toISOString(),
         label: `Auto-Parked (${db.cart.length} items)`,
         cart: db.cart.map(x => ({ ...x })),
         checkoutUi: { ...checkoutUi }
-      });
+      }));
     }
     db.cart = held.cart.map(x => ({ ...x }));
     checkoutUi = Object.assign({ disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' }, held.checkoutUi);
+    markDeleted('heldBills', held.id);
     db.heldBills.splice(idx, 1);
     closeModal();
     persist();
@@ -4976,6 +5254,8 @@ const ACTIONS = {
     showToast('Held bill resumed.');
   },
   'del-held': val => {
+    const held = db.heldBills[+val];
+    if (held) markDeleted('heldBills', held.id);
     db.heldBills.splice(+val, 1);
     persist();
     openHeldBillsModal();
@@ -5018,8 +5298,12 @@ const ACTIONS = {
     const prod = findProd(val);
     openConfirmModal(
       'Delete Inventory Item',
-      `Remove "${prod ? prod.name : 'this item'}" from inventory?`,
+      `Remove "${prod ? prod.name : 'this item'}" from inventory? (All synced devices will also remove this item.)`,
       () => {
+        if (prod) {
+          markDeleted('p', prod.id);
+          logActivity('del', 'Item Deleted', `${prod.name}`);
+        }
         db.p = db.p.filter(item => item.id != val);
         db.cart = db.cart.filter(line => line.id != val);
         if (editingProdId == val) editingProdId = null;
@@ -5039,7 +5323,7 @@ const ACTIONS = {
       [
         ['qty', `Quantity Received (${prod.unit})`, 'number', ''],
         ['cost', `Purchase Cost per ${prod.unit}`, 'number', prod.cost],
-        ['addedBy', 'Added By (Optional)', 'text', getLastActor()],
+        ['addedBy', 'Added By (Optional)', 'text', getActorName()],
         ['sup', 'Supplier / Boat / Mandi (Optional)', 'text', '']
       ],
       vals => {
@@ -5049,7 +5333,7 @@ const ACTIONS = {
           showToast('Enter received quantity.');
           return false;
         }
-        const actor = (vals.addedBy || '').trim();
+        const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
         const prevStock = Math.max(0, prod.stock);
         const totalStock = prevStock + qty;
@@ -5057,6 +5341,8 @@ const ACTIONS = {
         prod.stock = round2(prod.stock + qty);
         prod.addedBy = actor;
         prod.addedAt = new Date().toISOString();
+        stampRecord(prod);
+        logActivity('add', 'Stock Received', `${prod.name} +${fmtQty(prod.unit, qty)} @ ${fmtMoney(cost)}${vals.sup ? ' (' + vals.sup + ')' : ''}`);
         persist();
         renderApp();
         showToast('Stock added (Weighted Avg Cost updated).');
@@ -5072,7 +5358,7 @@ const ACTIONS = {
       [
         ['qty', `Quantity Lost (${prod.unit})`, 'number', ''],
         ['reason', 'Reason', 'select', 'Spoilage', ['Spoilage', 'Ice Melt / Shrinkage', 'Trimming Loss', 'Damaged', 'Other']],
-        ['addedBy', 'Recorded By (Optional)', 'text', getLastActor()]
+        ['addedBy', 'Recorded By (Optional)', 'text', getActorName()]
       ],
       vals => {
         const qty = +vals.qty;
@@ -5080,10 +5366,11 @@ const ACTIONS = {
           showToast('Enter a valid quantity within available stock.');
           return false;
         }
-        const actor = (vals.addedBy || '').trim();
+        const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
         prod.stock = round2(prod.stock - qty);
-        db.waste.push({
+        stampRecord(prod);
+        const wRec = stampRecord({
           id: Date.now(),
           date: new Date().toISOString(),
           pid: prod.id,
@@ -5093,6 +5380,8 @@ const ACTIONS = {
           reason: vals.reason || 'Spoilage',
           addedBy: actor
         });
+        db.waste.push(wRec);
+        logActivity('del', 'Wastage Logged', `${prod.name} -${fmtQty(prod.unit, qty)} (${wRec.reason})`);
         persist();
         renderApp();
         showToast('Wastage recorded.');
@@ -5106,16 +5395,16 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp Number', 'tel', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getLastActor()]
+        ['addedBy', 'Added By (Optional)', 'text', getActorName()]
       ],
       vals => {
         if (!vals.name) {
           showToast('Customer name is required.');
           return false;
         }
-        const actor = (vals.addedBy || '').trim();
+        const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        db.c.push({
+        const cust = stampRecord({
           id: Date.now(),
           name: vals.name,
           phone: vals.phone || '',
@@ -5123,6 +5412,8 @@ const ACTIONS = {
           addedBy: actor,
           addedAt: new Date().toISOString()
         });
+        db.c.push(cust);
+        logActivity('add', 'Customer Added', `${cust.name}`);
         persist();
         renderCustomersView();
         showToast('Customer added.');
@@ -5147,7 +5438,8 @@ const ACTIONS = {
           return false;
         }
         cust.bal = round2((cust.bal || 0) - amt);
-        db.custPayments.push({
+        stampRecord(cust);
+        db.custPayments.push(stampRecord({
           id: Date.now(),
           date: new Date().toISOString(),
           cid: cust.id,
@@ -5155,7 +5447,8 @@ const ACTIONS = {
           amt: round2(amt),
           method: vals.method || 'Cash',
           note: vals.note || ''
-        });
+        }));
+        logActivity('upd', 'Credit Payment', `${cust.name} paid ${fmtMoney(amt)} (${vals.method || 'Cash'})`);
         persist();
         renderCustomersView();
         showToast('Payment recorded.');
@@ -5181,6 +5474,8 @@ const ACTIONS = {
       'Delete Customer',
       `Remove customer "${cust.name}" from ledger?`,
       () => {
+        markDeleted('c', cust.id);
+        logActivity('del', 'Customer Deleted', `${cust.name}`);
         db.c = db.c.filter(c => c !== cust);
         persist();
         renderCustomersView();
@@ -5203,12 +5498,20 @@ const ACTIONS = {
       () => {
         sale.items.forEach(item => {
           const prod = findProd(item.id);
-          if (prod) prod.stock = round2(prod.stock + item.qty);
+          if (prod) {
+            prod.stock = round2(prod.stock + item.qty);
+            stampRecord(prod);
+          }
         });
         if (sale.cid && sale.due > 0) {
           const cust = db.c.find(c => c.id === sale.cid);
-          if (cust) cust.bal = round2((cust.bal || 0) - sale.due);
+          if (cust) {
+            cust.bal = round2((cust.bal || 0) - sale.due);
+            stampRecord(cust);
+          }
         }
+        markDeleted('sales', sale.id);
+        logActivity('del', `Invoice #${sale.no} Refunded`, `${sale.cust} · ${fmtMoney(sale.total)}`);
         db.sales = db.sales.filter(s => s !== sale);
         persist();
         renderHistoryList();
@@ -5224,7 +5527,7 @@ const ACTIONS = {
       [
         ['cat', 'Category', 'select', 'Ice & Cooling', ['Ice & Cooling', 'Bags & Packing', 'Staff Wages', 'Transport / Fuel', 'Rent & Utilities', 'Other']],
         ['amt', `Amount (${db.s.cur.trim() || 'Amt'})`, 'number', ''],
-        ['addedBy', 'Added By (Optional)', 'text', getLastActor()],
+        ['addedBy', 'Added By (Optional)', 'text', getActorName()],
         ['note', 'Description (Optional)', 'text', '']
       ],
       vals => {
@@ -5233,9 +5536,9 @@ const ACTIONS = {
           showToast('Enter a valid expense amount.');
           return false;
         }
-        const actor = (vals.addedBy || '').trim();
+        const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        db.expenses.push({
+        const exRec = stampRecord({
           id: Date.now(),
           date: new Date().toISOString(),
           cat: vals.cat || 'Other',
@@ -5243,6 +5546,8 @@ const ACTIONS = {
           addedBy: actor,
           note: vals.note || ''
         });
+        db.expenses.push(exRec);
+        logActivity('add', 'Expense Added', `${exRec.cat} · ${fmtMoney(exRec.amt)}${exRec.note ? ' (' + exRec.note + ')' : ''}`);
         persist();
         renderReportsView();
         showToast('Expense recorded.');
@@ -5251,6 +5556,11 @@ const ACTIONS = {
     );
   },
   'del-expense': val => {
+    const ex = db.expenses.find(e => e.id == val);
+    if (ex) {
+      markDeleted('expenses', ex.id);
+      logActivity('del', 'Expense Deleted', `${ex.cat} · ${fmtMoney(ex.amt)}`);
+    }
     db.expenses = db.expenses.filter(ex => ex.id != val);
     persist();
     renderReportsView();
@@ -5268,6 +5578,8 @@ const ACTIONS = {
     s.cf = Math.max(0, +$('#setCf').value || 0);
     s.seq = Math.max(1, Math.round(+$('#setSeq').value || s.seq));
     s.foot = $('#setFoot').value;
+    s.updatedAt = Date.now();
+    logActivity('upd', 'Settings Updated', `${s.shop}`);
     persist();
     renderApp();
     showToast('Settings saved.');
@@ -5494,6 +5806,8 @@ document.addEventListener('change', e => {
     const prod = findProd(target.dataset.rateId);
     if (prod) {
       prod.price = Math.max(0, +target.value || 0);
+      stampRecord(prod);
+      logActivity('upd', 'Rate Updated', `${prod.name} → ${fmtMoney(prod.price)}/${prod.unit}`);
       persist();
       showToast(`Updated ${prod.name} rate to ${fmtMoney(prod.price)}.`);
     }
