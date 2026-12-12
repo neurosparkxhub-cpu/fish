@@ -5303,8 +5303,24 @@ function cloudConfigured() {
   return Boolean(cloudCfg.enabled);
 }
 let lastKnownSyncPass = '';
+let draftCloudDeviceName = null;
+let draftCloudSyncPass = null;
 function activeSyncPass() {
   return (cloudCfg.syncPass && cloudCfg.syncPass.trim()) ? cloudCfg.syncPass.trim() : CLOUD_PASS;
+}
+function hashSyncPass(str) {
+  let h1 = 0x811c9dc5, h2 = 0xdeadbeef;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ ch, 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(36) + '_' + h2.toString(36);
+}
+function activeShopId(passOverride) {
+  const p = (passOverride && passOverride.trim()) ? passOverride.trim() : activeSyncPass();
+  if (!p || p === CLOUD_PASS) return CLOUD_SHOP_ID;
+  return 'tideline-key-' + hashSyncPass(p);
 }
 async function cloudDecryptAny(payload) {
   const candidates = Array.from(new Set([activeSyncPass(), lastKnownSyncPass, CLOUD_PASS].filter(Boolean)));
@@ -5356,27 +5372,29 @@ function b64decode(str) {
   return bytes;
 }
 
-async function cloudDeriveKey(passOverride) {
+async function cloudDeriveKey(passOverride, shopIdOverride) {
   const enc = new TextEncoder();
-  const baseKey = await crypto.subtle.importKey('raw', enc.encode(passOverride || activeSyncPass()), 'PBKDF2', false, ['deriveKey']);
+  const pass = passOverride || activeSyncPass();
+  const shopId = shopIdOverride || activeShopId(pass);
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + CLOUD_SHOP_ID), iterations: 150000, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: enc.encode('tideline-pos:' + shopId), iterations: 150000, hash: 'SHA-256' },
     baseKey,
     { name: 'AES-GCM', length: 256 },
     false,
     ['encrypt', 'decrypt']
   );
 }
-async function cloudEncrypt(text, passOverride) {
-  const key = await cloudDeriveKey(passOverride);
+async function cloudEncrypt(text, passOverride, shopIdOverride) {
+  const key = await cloudDeriveKey(passOverride, shopIdOverride);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
   return b64encode(iv) + '.' + b64encode(ct);
 }
-async function cloudDecrypt(payload, passOverride) {
+async function cloudDecrypt(payload, passOverride, shopIdOverride) {
   const parts = String(payload || '').split('.');
   if (parts.length !== 2) throw new Error('Bad encrypted payload');
-  const key = await cloudDeriveKey(passOverride);
+  const key = await cloudDeriveKey(passOverride, shopIdOverride);
   try {
     const plain = await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: b64decode(parts[0]) },
@@ -5406,7 +5424,7 @@ async function cloudFetch(url, options) {
   }
 }
 async function cloudGetRemote() {
-  const url = `${CLOUD_URL}/rest/v1/pos_cloud?select=*&shop_id=eq.${encodeURIComponent(CLOUD_SHOP_ID)}`;
+  const url = `${CLOUD_URL}/rest/v1/pos_cloud?select=*&shop_id=eq.${encodeURIComponent(activeShopId())}`;
   const res = await cloudFetch(url, { headers: cloudHeaders() });
   if (!res.ok) throw new Error('Cloud read failed (' + res.status + ')');
   const rows = await res.json();
@@ -5652,7 +5670,7 @@ async function pushMonitorMirror(force = false) {
       p: (db.p || []).slice(0, 150),
       c: (db.c || []).slice(0, 100)
     };
-    const payload = await cloudEncrypt(JSON.stringify(mirrorData), CLOUD_PASS);
+    const payload = await cloudEncrypt(JSON.stringify(mirrorData), CLOUD_PASS, CLOUD_SHOP_ID);
     const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
       method: 'POST',
       headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
@@ -5710,7 +5728,7 @@ async function cloudPush(silent, forceResetKey = false) {
       const nextRev = Date.now();
 
       if (existingRow && !forceResetKey && existingRow.revision !== undefined && existingRow.revision !== null) {
-        const patchUrl = `${CLOUD_URL}/rest/v1/pos_cloud?shop_id=eq.${encodeURIComponent(CLOUD_SHOP_ID)}&revision=eq.${encodeURIComponent(existingRow.revision)}`;
+        const patchUrl = `${CLOUD_URL}/rest/v1/pos_cloud?shop_id=eq.${encodeURIComponent(activeShopId())}&revision=eq.${encodeURIComponent(existingRow.revision)}`;
         const res = await cloudFetch(patchUrl, {
           method: 'PATCH',
           headers: cloudHeaders({ 'Prefer': 'return=representation' }),
@@ -5727,7 +5745,7 @@ async function cloudPush(silent, forceResetKey = false) {
         const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
           method: 'POST',
           headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-          body: JSON.stringify([{ shop_id: CLOUD_SHOP_ID, payload, revision: nextRev, updated_at: now, device: db.sync.deviceId }])
+          body: JSON.stringify([{ shop_id: activeShopId(), payload, revision: nextRev, updated_at: now, device: db.sync.deviceId }])
         });
         if (!res.ok) throw new Error('Upload failed (' + res.status + ')');
         const savedRows = await res.json();
@@ -5990,7 +6008,10 @@ function renderApp() {
     vault: renderVaultView,
     set: renderSettingsView
   };
-  views[activeTab]();
+  const ae = document.activeElement;
+  if (!(ae && (ae.id === 'cloudSyncPass' || ae.id === 'cloudDeviceName'))) {
+    views[activeTab]();
+  }
   syncMobileBillBar();
 }
 
@@ -7575,12 +7596,12 @@ function renderVaultView() {
       <div class="form-grid cloud-form">
         <div class="field" style="margin-bottom:0">
           <label for="cloudDeviceName">Your Name / Device Label</label>
-          <input id="cloudDeviceName" type="text" placeholder="e.g. Main Counter, Harbor Dock" value="${esc(cloudCfg.deviceName)}">
+          <input id="cloudDeviceName" type="text" placeholder="e.g. Main Counter, Harbor Dock" value="${esc(draftCloudDeviceName !== null ? draftCloudDeviceName : cloudCfg.deviceName)}">
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="cloudSyncPass">Shared Sync Password (Same on all devices)</label>
           <div style="display:flex;gap:6px;align-items:center">
-            <input id="cloudSyncPass" type="password" placeholder="Enter shared password" value="${esc(cloudCfg.syncPass)}" style="flex:1">
+            <input id="cloudSyncPass" type="password" placeholder="Enter shared password" value="${esc(draftCloudSyncPass !== null ? draftCloudSyncPass : cloudCfg.syncPass)}" style="flex:1">
             <button type="button" class="btn btn-sm" data-toggle-sync-pass style="white-space:nowrap">Show</button>
           </div>
         </div>
@@ -7918,13 +7939,16 @@ const ACTIONS = {
     const devName = ($('#cloudDeviceName') ? $('#cloudDeviceName').value.trim() : '');
     const passVal = ($('#cloudSyncPass') ? $('#cloudSyncPass').value.trim() : '');
     lastKnownSyncPass = activeSyncPass();
+    draftCloudDeviceName = null;
+    draftCloudSyncPass = null;
     if (devName) setLastActor(devName);
-    const localEmpty = db.p.length === 0 && db.sales.length === 0 && db.c.length === 0;
-    saveCloudCfg({ enabled: true, deviceName: devName, syncPass: passVal, lastError: '' });
+    const passChanged = (passVal || CLOUD_PASS) !== lastKnownSyncPass;
+    const cfgPatch = { enabled: true, deviceName: devName, syncPass: passVal, lastError: '' };
+    if (passChanged) { cfgPatch.lastRevision = ''; cfgPatch.lastCloudAt = ''; }
+    saveCloudCfg(cfgPatch);
     renderApp();
     showToast('Device name & Shared Sync password saved.');
-    const passChanged = (passVal || CLOUD_PASS) !== lastKnownSyncPass;
-    cloudSync(false, (localEmpty && !passChanged) ? undefined : 'push');
+    cloudSync(false, 'push');
   },
   'cloud-reset-key': () => {
     if (!cloudConfigured()) {
@@ -7948,8 +7972,13 @@ const ACTIONS = {
       lastKnownSyncPass = activeSyncPass();
       const devName = devInp ? devInp.value.trim() : cloudCfg.deviceName;
       const passVal = passInp ? passInp.value.trim() : cloudCfg.syncPass;
+      draftCloudDeviceName = null;
+      draftCloudSyncPass = null;
       if (devName) setLastActor(devName);
-      saveCloudCfg({ deviceName: devName, syncPass: passVal, lastError: '' });
+      const passChanged = (passVal || CLOUD_PASS) !== lastKnownSyncPass;
+      const cfgPatch = { deviceName: devName, syncPass: passVal, lastError: '' };
+      if (passChanged) { cfgPatch.lastRevision = ''; cfgPatch.lastCloudAt = ''; }
+      saveCloudCfg(cfgPatch);
     }
     if (!cloudConfigured()) {
       showToast('Please enable Auto Server Sync first.');
@@ -8833,6 +8862,10 @@ document.addEventListener('input', e => {
   } else if (id === 'histPay') {
     histPayFilter = val;
     renderHistoryList();
+  } else if (id === 'cloudDeviceName') {
+    draftCloudDeviceName = val;
+  } else if (id === 'cloudSyncPass') {
+    draftCloudSyncPass = val;
   }
 });
 
