@@ -3590,8 +3590,7 @@ function mergeArrayById(col, localArr, remoteArr, tombstones) {
     (Array.isArray(list) ? list : []).forEach(item => {
       if (!item || item.id === undefined || item.id === null) return;
       const idStr = String(item.id);
-      const allowTombstone = (col === 'p' || col === 'c' || col === 'heldBills');
-      const delTs = allowTombstone ? (tombstones[`${col}:${idStr}`] || 0) : 0;
+      const delTs = tombstones[`${col}:${idStr}`] || 0;
       const itemTs = recTimestamp(item);
       if (delTs > itemTs) return;
       const existing = map.get(idStr);
@@ -5267,6 +5266,7 @@ const CLOUD_PASS = 'tideline-pos-sync-2026';
 let applyRemoteGuard = false;
 let cloudCfg = loadCloudCfg();
 let cloudBusy = false;
+let pendingForcePush = false;
 let cloudTimer = null;
 let cloudLastStatus = { text: '', kind: '' };
 
@@ -5630,6 +5630,7 @@ async function pushMonitorMirror(force = false) {
       deviceName: (cloudCfg && cloudCfg.deviceName) ? cloudCfg.deviceName : '',
       actor: getActorName(),
       s: db.s || {},
+      tombstones: db.tombstones || {},
       devices: { [devId]: devObj },
       activityLog: freshLogs,
       sales: (db.sales || []).slice(0, 80),
@@ -5808,7 +5809,11 @@ function markFilePickerOpen() {
   filePickerTimer = setTimeout(() => { filePickerOpen = false; }, 20000);
 }
 async function cloudSync(silent, force) {
-  if (cloudBusy || filePickerOpen || !cloudConfigured()) return;
+  if (cloudBusy) {
+    if (force === 'push') pendingForcePush = true;
+    return;
+  }
+  if (filePickerOpen || !cloudConfigured()) return;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return; }
   cloudBusy = true;
   try {
@@ -5832,6 +5837,10 @@ async function cloudSync(silent, force) {
     if (cloudConfigured()) cloudSetStatus('Sync error', 'err');
   } finally {
     cloudBusy = false;
+    if (pendingForcePush && navigator.onLine && cloudConfigured() && !filePickerOpen) {
+      pendingForcePush = false;
+      setTimeout(() => cloudSync(true, 'push'), 50);
+    }
   }
 }
 
@@ -8133,7 +8142,7 @@ const ACTIONS = {
     }
     db.cart = held.cart.map(x => ({ ...x }));
     checkoutUi = Object.assign({ disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' }, held.checkoutUi);
-    markDeleted('heldBills', held.id);
+    markDeleted('heldBills', held.id, held);
     db.heldBills.splice(idx, 1);
     closeModal();
     persist();
@@ -8142,7 +8151,7 @@ const ACTIONS = {
   },
   'del-held': val => {
     const held = db.heldBills[+val];
-    if (held) markDeleted('heldBills', held.id);
+    if (held) markDeleted('heldBills', held.id, held);
     db.heldBills.splice(+val, 1);
     persist();
     openHeldBillsModal();
@@ -8403,10 +8412,12 @@ const ACTIONS = {
           const cust = db.c.find(c => c.id === sale.cid);
           if (cust) applyCustBalDelta(cust, -sale.due);
         }
-        markDeleted('sales', sale.id);
+        markDeleted('sales', sale.id, sale);
         logActivity('del', `Invoice #${sale.no} Refunded`, `${sale.cust} · ${fmtMoney(sale.total)}`);
         db.sales = db.sales.filter(s => s !== sale);
         persist();
+        pushMonitorMirror(true);
+        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderHistoryList();
         showToast(`Invoice #${sale.no} refunded.`);
       },
@@ -8451,11 +8462,13 @@ const ACTIONS = {
   'del-expense': val => {
     const ex = db.expenses.find(e => e.id == val);
     if (ex) {
-      markDeleted('expenses', ex.id);
+      markDeleted('expenses', ex.id, ex);
       logActivity('del', 'Expense Deleted', `${ex.cat} · ${fmtMoney(ex.amt)}`);
     }
     db.expenses = db.expenses.filter(ex => ex.id != val);
     persist();
+    pushMonitorMirror(true);
+    if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
     renderReportsView();
     showToast('Expense deleted.');
   },
