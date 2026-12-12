@@ -910,7 +910,7 @@ svg.ico {
 
 .pay-seg {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -3592,6 +3592,12 @@ html, body {
     padding: 14px !important;
   }
 }
+
+.inv-section{background:#f8fafc;border:1px solid #e2e8f0;border-radius:11px;padding:10px 11px;margin-bottom:9px}
+.inv-section .field:last-child{margin-bottom:0}
+.inv-count-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;margin-left:6px}
+.pay-seg-btn{font-weight:700;font-size:12.5px;padding:10px 6px}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -6970,89 +6976,97 @@ function renderBillSheet() {
     `;
   }).join('');
 
+  if (checkoutUi.pay !== 'Cash' && checkoutUi.pay !== 'Credit') checkoutUi.pay = 'Cash';
+  const itemCnt = db.cart.length;
   $('#billSheet').innerHTML = `
     <div class="bill-header">
-      <h3>Invoice #${db.s.seq}</h3>
+      <div class="hstack" style="gap:4px">
+        <h3 style="margin:0">Invoice #${db.s.seq}</h3>
+        ${itemCnt > 0 ? `<span class="inv-count-pill">${itemCnt} ${itemCnt === 1 ? 'item' : 'items'}</span>` : ''}
+      </div>
       <div class="hstack" style="gap:6px">
-        ${db.cart.length > 0 ? `<button type="button" class="btn btn-warn btn-sm" data-hold-bill>${ICONS.pause} Hold</button>` : ''}
+        ${itemCnt > 0 ? `<button type="button" class="btn btn-warn btn-sm" data-hold-bill>${ICONS.pause} Hold</button>` : ''}
         <button type="button" class="btn btn-sm mobile-only-close" data-close-drawer>Close</button>
       </div>
     </div>
 
     <div class="bill-lines">
-      ${linesHtml || '<div style="text-align:center;color:var(--muted);padding:22px 8px">Select a product card or tap +1 to build the bill.</div>'}
+      ${linesHtml || '<div style="text-align:center;color:var(--muted);padding:20px 8px;font-size:12.5px">Tap a fish product or <b>+1</b> to add items to invoice.</div>'}
     </div>
 
-    <div class="field">
-      <div class="hstack" style="justify-content:space-between;margin-bottom:4px">
-        <label for="billCust" style="margin:0;font-size:11.5px;font-weight:600;color:var(--ink-secondary)">Customer / Credit Account</label>
-        <button type="button" class="cash-chip" style="padding:2px 7px" data-quick-cust>+ New</button>
-      </div>
-      <div class="cust-picker-wrap">
-        <input type="hidden" id="billCust" value="${esc(checkoutUi.cid)}">
-        <input id="billCustSearch" type="text" autocomplete="off" placeholder="Search customer name…" value="${esc((() => { const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid)); return sc ? sc.name : 'Walk-in Customer'; })())}">
-        <div class="cust-drop" id="billCustDrop"></div>
-      </div>
-      <div id="billCustPrevBadge"></div>
-    </div>
-
-    <div class="hstack">
-      <div class="field grow">
-        <label for="billDisc">Discount</label>
-        <input id="billDisc" type="number" min="0" step="any" placeholder="0" value="${esc(checkoutUi.disc)}">
-      </div>
-      <div class="field" style="width:112px">
-        <label for="billDiscType">Type</label>
-        <select id="billDiscType">
-          <option value="amt" ${checkoutUi.dt === 'amt' ? 'selected' : ''}>${esc(db.s.cur.trim() || 'Amt')}</option>
-          <option value="pct" ${checkoutUi.dt === 'pct' ? 'selected' : ''}>Percent (%)</option>
-        </select>
+    <div class="inv-section">
+      <div class="field">
+        <div class="hstack" style="justify-content:space-between;margin-bottom:5px">
+          <label for="billCustSearch" style="margin:0;font-size:11.5px;font-weight:700;color:var(--ink-secondary)">Customer / Account</label>
+          <button type="button" class="cash-chip" style="padding:2px 8px;font-weight:700" data-quick-cust>+ New</button>
+        </div>
+        <div class="cust-picker-wrap">
+          <input type="hidden" id="billCust" value="${esc(checkoutUi.cid)}">
+          <input id="billCustSearch" type="text" autocomplete="off" placeholder="Search customer name…" value="${esc((() => { const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid)); return sc ? sc.name : 'Walk-in Customer'; })())}">
+          <div class="cust-drop" id="billCustDrop"></div>
+        </div>
+        <div id="billCustPrevBadge"></div>
       </div>
     </div>
 
-    <div class="field" style="margin-bottom:6px">
-      <label>Payment Method</label>
-      <div class="pay-seg">
-        ${['Cash', 'Online', 'Credit'].map(mode => {
-          const val = mode === 'Online' ? 'Online Transfer' : mode;
-          return `<button type="button" class="pay-seg-btn ${checkoutUi.pay === val ? 'active' : ''}" data-set-pay="${val}">${mode}</button>`;
-        }).join('')}
+    <div class="inv-section">
+      <div class="hstack" style="gap:8px;margin-bottom:8px">
+        <div class="field grow" style="margin-bottom:0">
+          <label for="billDisc">Discount</label>
+          <input id="billDisc" type="number" min="0" step="any" placeholder="0" value="${esc(checkoutUi.disc)}">
+        </div>
+        <div class="field" style="width:104px;margin-bottom:0">
+          <label for="billDiscType">Type</label>
+          <select id="billDiscType">
+            <option value="amt" ${checkoutUi.dt === 'amt' ? 'selected' : ''}>${esc(db.s.cur.trim() || 'Amt')}</option>
+            <option value="pct" ${checkoutUi.dt === 'pct' ? 'selected' : ''}>Percent (%)</option>
+          </select>
+        </div>
       </div>
-    </div>
 
-    <div class="field">
-      <label for="billPaidAmt">Amount Received</label>
-      <input id="billPaidAmt" type="number" min="0" step="any" placeholder="Exact total" value="${esc(checkoutUi.paid)}">
-    </div>
+      <div class="field" style="margin-bottom:8px">
+        <label style="font-weight:700;color:var(--ink-secondary)">Payment Method</label>
+        <div class="pay-seg" style="margin-bottom:0">
+          ${['Cash', 'Credit'].map(mode => {
+            return `<button type="button" class="pay-seg-btn ${checkoutUi.pay === mode ? 'active' : ''}" data-set-pay="${mode}">${mode}</button>`;
+          }).join('')}
+        </div>
+      </div>
 
-    <div class="quick-cash-row">
-      <button type="button" class="cash-chip" data-quick-cash="exact">Exact</button>
-      ${[500, 1000, 2000, 5000].map(amt => `<button type="button" class="cash-chip" data-quick-cash="${amt}">${amt}</button>`).join('')}
-    </div>
+      <div class="field" style="margin-bottom:6px">
+        <label for="billPaidAmt">Amount Received</label>
+        <input id="billPaidAmt" type="number" min="0" step="any" placeholder="${checkoutUi.pay === 'Credit' ? '0 (Full Credit)' : 'Exact total'}" value="${esc(checkoutUi.paid)}">
+      </div>
 
-    <div id="billSurplusWrap" style="display:none;margin-bottom:8px">
-      <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--ink)">
-        <span style="display:flex;align-items:center;gap:7px">
-          <input type="checkbox" id="billAddSurplus" ${checkoutUi.addSurplus ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--brand);margin:0;cursor:pointer">
-          <span>Add Extra / Remaining to Account</span>
-        </span>
-        <span id="billSurplusAmtPill" style="font-size:11px;font-weight:800;color:var(--ok)"></span>
-      </label>
+      <div class="quick-cash-row" style="margin-bottom:0">
+        <button type="button" class="cash-chip" data-quick-cash="exact">Exact</button>
+        ${[500, 1000, 2000, 5000, 10000].map(amt => `<button type="button" class="cash-chip" data-quick-cash="${amt}">${amt >= 1000 ? (amt/1000) + 'k' : amt}</button>`).join('')}
+      </div>
+
+      <div id="billSurplusWrap" style="display:none;margin-top:8px">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--ink)">
+          <span style="display:flex;align-items:center;gap:7px">
+            <input type="checkbox" id="billAddSurplus" ${checkoutUi.addSurplus ? 'checked' : ''} style="width:15px;height:15px;accent-color:var(--brand);margin:0;cursor:pointer">
+            <span>Add Extra / Remaining to Account</span>
+          </span>
+          <span id="billSurplusAmtPill" style="font-size:11px;font-weight:800;color:var(--ok)"></span>
+        </label>
+      </div>
     </div>
 
     <div class="summary-box">
       <div class="sum-line"><span>Subtotal</span><b id="sumSub"></b></div>
       <div class="sum-line"><span>Discount</span><b id="sumDisc" style="color:var(--ok)"></b></div>
-      <div class="sum-line"><span>Tax (${db.s.tax}%)</span><b id="sumTax"></b></div>
+      <div class="sum-line" style="${(+db.s.tax || 0) > 0 ? '' : 'display:none'}"><span>Tax (${db.s.tax}%)</span><b id="sumTax"></b></div>
       <div class="sum-line total"><span>Current Bill Total</span><b id="sumTotal"></b></div>
       <div class="sum-line" style="margin-top:4px"><span id="sumBalLabel"></span><b id="sumBalVal"></b></div>
       <div class="sum-line" id="sumPrevRow" style="display:none;margin-top:4px"><span style="color:var(--bad);font-weight:700">Previous Balance Due</span><b id="sumPrevVal" style="color:var(--bad)"></b></div>
-      <div class="sum-line" id="sumNewTotalRow" style="display:none;border-top:1px dashed var(--border);padding-top:5px;margin-top:5px"><span id="sumNewTotalLabel" style="font-weight:800">Total Account Balance</span><b id="sumNewTotalVal" style="font-size:15px"></b></div>
+      <div class="sum-line" id="sumNewTotalRow" style="display:none;border-top:1px dashed var(--border);padding-top:6px;margin-top:6px"><span id="sumNewTotalLabel" style="font-weight:800">Total Account Balance</span><b id="sumNewTotalVal" style="font-size:15px"></b></div>
     </div>
 
-    <div class="hstack" style="margin-top:12px">
-      <button type="button" class="btn" data-clear-cart>Clear</button>
-      <button type="button" class="btn btn-primary grow" style="padding:10px 14px" data-checkout>Complete Sale (F9)</button>
+    <div class="hstack" style="margin-top:10px;gap:8px">
+      <button type="button" class="btn" style="padding:10px 14px" data-clear-cart>Clear</button>
+      <button type="button" class="btn btn-primary grow" style="padding:11px 14px;font-weight:800;font-size:13.5px" data-checkout>Complete Sale (F9)</button>
     </div>
   `;
 
@@ -8184,7 +8198,7 @@ function renderHistoryView() {
         <div class="field" style="width:155px;margin:0">
           <select id="histPay">
             <option value="">All Payments</option>
-            ${['Cash', 'Online Transfer', 'Credit'].map(m => `<option value="${m}" ${histPayFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
+            ${['Cash', 'Credit'].map(m => `<option value="${m}" ${histPayFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
           </select>
         </div>
       </div>
