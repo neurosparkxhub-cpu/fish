@@ -3356,10 +3356,10 @@ const defaultState = () => ({
 
 function normalizeDb(raw) {
   const base = defaultState();
-  if (!raw || typeof raw !== 'object' || !raw.s || !Array.isArray(raw.p)) {
+  if (!raw || typeof raw !== 'object' || (!raw.s && !Array.isArray(raw.p) && !Array.isArray(raw.sales) && !Array.isArray(raw.c))) {
     return base;
   }
-  const mergedSettings = Object.assign(base.s, raw.s);
+  const mergedSettings = Object.assign(base.s, raw.s || {});
   if (!mergedSettings.shop || mergedSettings.shop === 'TideLine Seafood Market' || mergedSettings.shop === 'Fish POS') {
     mergedSettings.shop = 'Hamza Fish House';
   }
@@ -7364,11 +7364,11 @@ function renderVaultView() {
       <p class="page-sub" style="margin:0 0 12px">
         After resetting your mobile or switching devices, load your saved <b>.json</b> backup file here to restore every item, customer balance, invoice, and setting back to exact state.
       </p>
-      <div class="drop-zone" id="backupDropZone" data-import-json role="button" tabindex="0">
+      <label class="drop-zone" id="backupDropZone" for="backupFileInput" tabindex="0" style="display:block;cursor:pointer">
         <div style="margin-bottom:6px;color:var(--brand)">${ICONS.upload}</div>
         <b>Click to select a .json backup file</b> or drag and drop it here
-      </div>
-      <input id="backupFileInput" type="file" accept=".json,application/json,text/plain" hidden>
+      </label>
+      <input id="backupFileInput" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
     </div>
 
     <div class="panel">
@@ -7493,8 +7493,25 @@ function reStampRestoredDb(restored) {
   return restored;
 }
 
-function mergeBackupIntoDb(rawParsed, sourceLabel = 'Backup Merged') {
-  const payload = (rawParsed && typeof rawParsed.data === 'string') ? JSON.parse(rawParsed.data) : rawParsed;
+function unwrapBackupPayload(rawTextOrObj) {
+  let obj = rawTextOrObj;
+  if (typeof obj === 'string') {
+    const clean = obj.replace(/^\uFEFF/, '').trim();
+    obj = JSON.parse(clean);
+  }
+  for (let depth = 0; depth < 3 && obj && typeof obj === 'object'; depth++) {
+    if (typeof obj.data === 'string') { obj = JSON.parse(obj.data.replace(/^\uFEFF/, '').trim()); continue; }
+    if (obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data)) { obj = obj.data; continue; }
+    if (obj.db && typeof obj.db === 'object') { obj = obj.db; continue; }
+    if (obj.payload && typeof obj.payload === 'object') { obj = obj.payload; continue; }
+    if (obj.backup && typeof obj.backup === 'object') { obj = obj.backup; continue; }
+    break;
+  }
+  return obj;
+}
+
+function mergeBackupIntoDb(rawParsed, sourceLabel = 'Backup Imported') {
+  const payload = unwrapBackupPayload(rawParsed);
   const incoming = normalizeDb(payload);
   incoming.tombstones = {};
   const nowTs = Date.now();
@@ -7502,7 +7519,17 @@ function mergeBackupIntoDb(rawParsed, sourceLabel = 'Backup Merged') {
   cols.forEach(col => {
     const existingIds = new Set((db[col] || []).map(x => String(x && x.id)));
     (incoming[col] || []).forEach(item => {
-      if (!item || item.id === undefined || item.id === null) return;
+      if (!item || typeof item !== 'object') return;
+      if (item.id === undefined || item.id === null || item.id === '') {
+        item.id = makeUniqueId();
+      }
+      if (col === 'p') {
+        item.stock = round2(+item.stock || 0);
+        if (item.baseStock === undefined) item.baseStock = item.stock;
+        if (!item.ops || typeof item.ops !== 'object') item.ops = {};
+        if (!item.unit) item.unit = 'kg';
+        if (!item.cat) item.cat = 'River';
+      }
       const idStr = String(item.id);
       if (db.tombstones && db.tombstones[`${col}:${idStr}`]) {
         delete db.tombstones[`${col}:${idStr}`];
@@ -7513,14 +7540,24 @@ function mergeBackupIntoDb(rawParsed, sourceLabel = 'Backup Merged') {
     });
   });
 
+  const beforeP = db.p.length;
+  const beforeS = db.sales.length;
   db = mergeDatabases(db, incoming);
+  db.sync.dirty = true;
   logActivity('upd', sourceLabel, `${db.p.length} items, ${db.sales.length} sales`);
   editingProdId = null;
+  searchQuery = '';
+  selectedCat = '';
+  stockSearch = '';
+  stockFilter = 'all';
+  histQuery = '';
+  histScope = 'all';
+  histPayFilter = 'all';
   activeTab = 'sell';
   persist();
   renderApp();
   if (cloudConfigured()) cloudPush(false, false);
-  return db;
+  return { addedP: Math.max(0, db.p.length - beforeP), addedS: Math.max(0, db.sales.length - beforeS) };
 }
 
 function handleBackupFileObject(file) {
@@ -7528,21 +7565,13 @@ function handleBackupFileObject(file) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const raw = JSON.parse(reader.result);
-      const parsed = (raw && typeof raw.data === 'string') ? JSON.parse(raw.data) : raw;
-      if (!parsed || typeof parsed !== 'object' || !parsed.s || !Array.isArray(parsed.p) || !Array.isArray(parsed.sales)) {
+      const parsed = unwrapBackupPayload(reader.result);
+      if (!parsed || typeof parsed !== 'object' || (!parsed.s && !Array.isArray(parsed.p) && !Array.isArray(parsed.sales) && !Array.isArray(parsed.c))) {
         throw new Error('Invalid backup structure');
       }
-      openConfirmModal(
-        'Import & Merge Backup',
-        `Import "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers)? All backup items will be added and uploaded to server without replacing or deleting existing data.`,
-        () => {
-          createOfflineSnapshot('Auto-Backup Before File Merge').catch(() => {});
-          mergeBackupIntoDb(parsed, 'Backup Imported');
-          showToast('Backup imported & uploaded to server.');
-        },
-        'Import & Upload'
-      );
+      createOfflineSnapshot('Auto-Backup Before File Merge').catch(() => {});
+      mergeBackupIntoDb(parsed, 'Backup Imported');
+      showToast(`Backup loaded: ${db.p.length} items, ${db.sales.length} invoices.`);
     } catch (_) {
       showToast('Invalid backup JSON file.');
     }
@@ -8487,7 +8516,8 @@ document.addEventListener('change', e => {
 
   if (target.id === 'backupFileInput') {
     const file = target.files && target.files[0];
-    handleBackupFileObject(file);
+    if (file) handleBackupFileObject(file);
+    target.value = '';
   }
 });
 
