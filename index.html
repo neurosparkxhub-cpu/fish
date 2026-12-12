@@ -3408,8 +3408,13 @@ const getActorName = () => {
 };
 
 /* RECORD STAMPING, TOMBSTONES & MULTI-USER ACTIVITY LOG */
+function makeUniqueId() {
+  return Number(String(Date.now()) + String(Math.floor(10 + Math.random() * 90)));
+}
+
 function stampRecord(rec) {
   if (!rec || typeof rec !== 'object') return rec;
+  if (!rec.uid) rec.uid = makeOpId();
   rec.updatedAt = Date.now();
   rec.updatedBy = getActorName();
   rec.device = db.sync.deviceId;
@@ -3548,7 +3553,8 @@ function mergeArrayById(col, localArr, remoteArr, tombstones) {
     (Array.isArray(list) ? list : []).forEach(item => {
       if (!item || item.id === undefined || item.id === null) return;
       const idStr = String(item.id);
-      const delTs = tombstones[`${col}:${idStr}`] || 0;
+      const allowTombstone = (col === 'p' || col === 'heldBills');
+      const delTs = allowTombstone ? (tombstones[`${col}:${idStr}`] || 0) : 0;
       const itemTs = recTimestamp(item);
       if (delTs > itemTs) return;
       const existing = map.get(idStr);
@@ -5049,7 +5055,7 @@ async function createOfflineSnapshot(label = 'Manual Snapshot') {
     return false;
   }
   const snap = {
-    id: Date.now(),
+    id: makeUniqueId(),
     label,
     createdAt: new Date().toISOString(),
     salesCount: db.sales.length,
@@ -5104,14 +5110,16 @@ async function restoreOfflineSnapshot(snapId) {
     }
     await createOfflineSnapshot('Auto-Backup Before Restore');
     try {
-      db = reStampRestoredDb(normalizeDb(JSON.parse(snap.data)));
-      logActivity('upd', 'Snapshot Restored', `${db.p.length} items, ${db.sales.length} sales`);
+      const incoming = normalizeDb(JSON.parse(snap.data));
+      incoming.tombstones = {};
+      db = mergeDatabases(db, incoming);
+      logActivity('upd', 'Snapshot Merged', `${db.p.length} items, ${db.sales.length} sales`);
       editingProdId = null;
       activeTab = 'sell';
       persist();
       renderApp();
-      if (cloudConfigured()) cloudPush(false, true);
-      showToast('Snapshot restored & synced to server.');
+      if (cloudConfigured()) cloudPush(false, false);
+      showToast('Snapshot merged safely & synced to server.');
     } catch (_) {
       showToast('Failed to parse snapshot.');
     }
@@ -5368,7 +5376,7 @@ function notifyOtherDeviceEvents(prevLogIds, mergedLog) {
     newlyArrived.forEach(ev => alertedNotifIds.add(ev.id));
     const latest = newlyArrived[0];
     const more = newlyArrived.length > 1 ? ` (+${newlyArrived.length - 1} new)` : '';
-    showToast(`🔔 ${latest.actor || 'Team'}: ${latest.action} — ${latest.detail}${more}`, 5200);
+    showToast(`🔔 ${latest.actor || 'Team'}: ${latest.action} — ${latest.detail}${more}`, 2000);
     playNotifChime();
     if (activityModalOpen && $('#modalBackdrop').style.display === 'flex') {
       openActivityModal();
@@ -5561,7 +5569,7 @@ setInterval(() => {
   }
 }, 60000);
 
-function showToast(msg, duration = 2600) {
+function showToast(msg, duration = 2000) {
   const bar = $('#toastBar');
   bar.textContent = msg;
   bar.classList.add('show');
@@ -6137,7 +6145,7 @@ function finalizeSaleTransaction() {
   });
 
   const sale = stampRecord({
-    id: Date.now(),
+    id: makeUniqueId(),
     no: db.s.seq++,
     date: new Date().toISOString(),
     items,
@@ -6756,7 +6764,7 @@ function saveProductForm(fromModal) {
       logActivity('upd', 'Item Updated', `${target.name} · ${fmtMoney(target.price)}/${target.unit} · Stock ${fmtQty(target.unit, target.stock)}`);
     }
   } else {
-    const newProd = stampRecord({ id: Date.now(), ...payload, baseStock: round2(payload.stock || 0), ops: {} });
+    const newProd = stampRecord({ id: makeUniqueId(), ...payload, baseStock: round2(payload.stock || 0), ops: {} });
     db.p.push(newProd);
     logActivity('add', 'New Item Added', `${newProd.name} · ${fmtMoney(newProd.price)}/${newProd.unit} · Stock ${fmtQty(newProd.unit, newProd.stock)}`);
   }
@@ -7491,20 +7499,22 @@ function handleBackupFileObject(file) {
         throw new Error('Invalid backup structure');
       }
       openConfirmModal(
-        'Restore Full Backup',
-        `Restore "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers)? Everything will return to the exact state saved in this file.`,
+        'Merge Backup File',
+        `Merge "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers) into your current data? Existing items and server data will not be replaced or deleted.`,
         async () => {
-          await createOfflineSnapshot('Auto-Backup Before File Restore');
-          db = reStampRestoredDb(normalizeDb(parsed));
-          logActivity('upd', 'Backup Restored', `${db.p.length} items, ${db.sales.length} sales`);
+          await createOfflineSnapshot('Auto-Backup Before File Merge');
+          const incoming = normalizeDb(parsed);
+          incoming.tombstones = {};
+          db = mergeDatabases(db, incoming);
+          logActivity('upd', 'Backup Merged', `${db.p.length} items, ${db.sales.length} sales`);
           editingProdId = null;
           activeTab = 'sell';
           persist();
           renderApp();
-          if (cloudConfigured()) cloudPush(false, true);
-          showToast('Full backup restored & synced to server.');
+          if (cloudConfigured()) cloudPush(false, false);
+          showToast('Backup merged safely & synced to server.');
         },
-        'Restore Backup'
+        'Merge Backup'
       );
     } catch (_) {
       showToast('Invalid backup JSON file.');
@@ -7716,7 +7726,7 @@ const ACTIONS = {
         }
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        const newCust = stampRecord({ id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, baseBal: 0, ops: {}, addedBy: actor, addedAt: new Date().toISOString() });
+        const newCust = stampRecord({ id: makeUniqueId(), name: vals.name, phone: vals.phone || '', bal: 0, baseBal: 0, ops: {}, addedBy: actor, addedAt: new Date().toISOString() });
         db.c.push(newCust);
         logActivity('add', 'Customer Added', `${newCust.name}`);
         checkoutUi.cid = String(newCust.id);
@@ -7747,7 +7757,7 @@ const ACTIONS = {
     if (!db.cart.length) return;
     const cust = db.c.find(c => String(c.id) === String(checkoutUi.cid));
     db.heldBills.unshift(stampRecord({
-      id: Date.now(),
+      id: makeUniqueId(),
       savedAt: new Date().toISOString(),
       label: cust ? cust.name : `Walk-in (${db.cart.length} items)`,
       cart: db.cart.map(x => ({ ...x })),
@@ -7766,7 +7776,7 @@ const ACTIONS = {
     if (!held) return;
     if (db.cart.length > 0) {
       db.heldBills.push(stampRecord({
-        id: Date.now(),
+        id: makeUniqueId(),
         savedAt: new Date().toISOString(),
         label: `Auto-Parked (${db.cart.length} items)`,
         cart: db.cart.map(x => ({ ...x })),
@@ -7870,7 +7880,7 @@ const ACTIONS = {
         prod.cost = round2(((prevStock * prod.cost) + (qty * cost)) / totalStock);
         if (vals.sup) {
           prod.source = vals.sup;
-          db.buys.push(stampRecord({ id: Date.now(), date: new Date().toISOString(), pid: prod.id, name: prod.name, qty, cost, sup: vals.sup }));
+          db.buys.push(stampRecord({ id: makeUniqueId(), date: new Date().toISOString(), pid: prod.id, name: prod.name, qty, cost, sup: vals.sup }));
         }
         prod.addedBy = actor;
         prod.addedAt = new Date().toISOString();
@@ -7903,7 +7913,7 @@ const ACTIONS = {
         setLastActor(actor);
         applyStockDelta(prod, -qty);
         const wRec = stampRecord({
-          id: Date.now(),
+          id: makeUniqueId(),
           date: new Date().toISOString(),
           pid: prod.id,
           name: prod.name,
@@ -7937,7 +7947,7 @@ const ACTIONS = {
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
         const cust = stampRecord({
-          id: Date.now(),
+          id: makeUniqueId(),
           name: vals.name,
           phone: vals.phone || '',
           bal: 0,
@@ -7973,7 +7983,7 @@ const ACTIONS = {
         }
         applyCustBalDelta(cust, -amt);
         db.custPayments.push(stampRecord({
-          id: Date.now(),
+          id: makeUniqueId(),
           date: new Date().toISOString(),
           cid: cust.id,
           cname: cust.name,
@@ -8070,7 +8080,7 @@ const ACTIONS = {
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
         const exRec = stampRecord({
-          id: Date.now(),
+          id: makeUniqueId(),
           date: new Date().toISOString(),
           cat: vals.cat || 'Other',
           amt: round2(amt),
@@ -8243,20 +8253,11 @@ const ACTIONS = {
 
       try { createOfflineSnapshot('Pre-Reset Safety Backup').catch(() => {}); } catch (_) {}
 
-      const resetTombstones = Object.assign({}, db.tombstones || {});
       const nowTs = Date.now();
-      ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'].forEach(col => {
-        (db[col] || []).forEach(item => {
-          if (item && item.id !== undefined && item.id !== null) {
-            resetTombstones[`${col}:${item.id}`] = nowTs;
-          }
-        });
-      });
-
       db = defaultState();
       db.s.shop = 'Hamza Fish House';
       db.s.updatedAt = nowTs;
-      db.tombstones = resetTombstones;
+      db.tombstones = {};
 
       checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
       editingProdId = null;
