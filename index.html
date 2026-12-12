@@ -2785,6 +2785,19 @@ body{
   -webkit-backdrop-filter:blur(22px);
 }
 #loginGate.open{display:flex}
+#locationGate {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 10, 20, 0.94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+#locationGate.open { display: flex; }
 .login-card{
   width:min(410px,100%);
   padding:28px 24px 24px;
@@ -3273,6 +3286,18 @@ html, body {
     <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:14px">Login</button>
   </form>
 </div>
+<div id="locationGate" role="dialog" aria-modal="true" aria-label="Location Required">
+  <div class="login-card" style="max-width:360px">
+    <div class="login-logo" style="background:linear-gradient(135deg,#0284c7,#06b6d4)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    </div>
+    <h3 style="margin:6px 0 6px;font-size:16px;color:#0f172a">Live Location Required</h3>
+    <p style="margin:0 0 14px;font-size:12.5px;color:#475569;line-height:1.45">Please turn ON and allow device location to open Fish POS. Without location access, the terminal remains locked.</p>
+    <div class="login-err" id="locErr"></div>
+    <button type="button" id="btnEnableLocation" class="btn btn-primary" style="width:100%;height:42px;font-size:13.5px;margin-bottom:8px">Enable Live Location</button>
+    <button type="button" id="btnLocBack" class="btn" style="width:100%;height:40px;font-size:13px">Back to Lock Screen</button>
+  </div>
+</div>
 <div id="modalBackdrop"></div>
 <div id="toastBar" role="status" aria-live="polite"></div>
 <input id="backupFileInput" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
@@ -3346,6 +3371,7 @@ const defaultState = () => ({
   cart: [],
   tombstones: {},
   activityLog: [],
+  devices: {},
   sync: {
     deviceId: (() => { try { let d = localStorage.getItem('tideline_device_id'); if (!d) { d = 'dev-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('tideline_device_id', d); } return d; } catch (_) { return 'dev-local'; } })(),
     dirty: false,
@@ -3380,6 +3406,7 @@ function normalizeDb(raw) {
     cart: Array.isArray(raw.cart) ? raw.cart : [],
     tombstones: (raw.tombstones && typeof raw.tombstones === 'object') ? raw.tombstones : {},
     activityLog: Array.isArray(raw.activityLog) ? raw.activityLog : [],
+    devices: (raw.devices && typeof raw.devices === 'object') ? raw.devices : {},
     sync: Object.assign(base.sync, raw.sync || {})
   };
 }
@@ -3620,6 +3647,14 @@ function mergeDatabases(localRaw, remoteRaw) {
     if (ev && ev.id && !actMap.has(ev.id)) actMap.set(ev.id, ev);
   });
   const activityLog = pruneActivity48h(Array.from(actMap.values()));
+  const devices = Object.assign({}, remote.devices || {});
+  Object.entries(local.devices || {}).forEach(([devId, info]) => {
+    if (!info || typeof info !== 'object') return;
+    const prev = devices[devId];
+    if (!prev || (+info.lastSeenAt || 0) >= (+prev.lastSeenAt || 0)) {
+      devices[devId] = info;
+    }
+  });
 
   return {
     ver: 4,
@@ -3637,6 +3672,7 @@ function mergeDatabases(localRaw, remoteRaw) {
     cart: local.cart,
     tombstones,
     activityLog,
+    devices,
     sync: local.sync
   };
 }
@@ -5315,8 +5351,8 @@ async function cloudDeriveKey(passOverride) {
     ['encrypt', 'decrypt']
   );
 }
-async function cloudEncrypt(text) {
-  const key = await cloudDeriveKey();
+async function cloudEncrypt(text, passOverride) {
+  const key = await cloudDeriveKey(passOverride);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
   return b64encode(iv) + '.' + b64encode(ct);
@@ -5387,11 +5423,219 @@ function notifyOtherDeviceEvents(prevLogIds, mergedLog) {
   }
 }
 
+let cachedGeoInfo = { label: '', lat: null, lon: null, accuracy: null, fetchedAt: 0, granted: false };
+let geoWatchId = null;
+
+function startGeoWatch() {
+  if (!navigator.geolocation || geoWatchId !== null) return;
+  try {
+    geoWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        cachedGeoInfo.lat = Number(pos.coords.latitude.toFixed(5));
+        cachedGeoInfo.lon = Number(pos.coords.longitude.toFixed(5));
+        cachedGeoInfo.accuracy = Math.round(pos.coords.accuracy || 0);
+        cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+        cachedGeoInfo.fetchedAt = Date.now();
+        cachedGeoInfo.granted = true;
+        const gate = document.getElementById('locationGate');
+        if (gate) gate.classList.remove('open');
+      },
+      err => {
+        if (err && err.code === 1) {
+          cachedGeoInfo.granted = false;
+          lockAppSession('Location was turned off. Enable GPS/Location to continue.');
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 10000 }
+    );
+  } catch (_) {}
+}
+
+function requestMandatoryLocation(autoBackOnFail = true) {
+  const gate = document.getElementById('locationGate');
+  const errEl = document.getElementById('locErr');
+  if (errEl) errEl.textContent = 'Checking live location…';
+  if (gate) gate.classList.add('open');
+  if (!navigator.geolocation) {
+    cachedGeoInfo.granted = false;
+    if (autoBackOnFail) {
+      lockAppSession('Location is not supported by this browser. Cannot open Fish POS.');
+    } else if (errEl) {
+      errEl.textContent = 'Geolocation is not supported by this browser.';
+    }
+    return Promise.resolve(false);
+  }
+  return new Promise(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      pos => {
+        cachedGeoInfo.lat = Number(pos.coords.latitude.toFixed(5));
+        cachedGeoInfo.lon = Number(pos.coords.longitude.toFixed(5));
+        cachedGeoInfo.accuracy = Math.round(pos.coords.accuracy || 0);
+        cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+        cachedGeoInfo.fetchedAt = Date.now();
+        cachedGeoInfo.granted = true;
+        if (errEl) errEl.textContent = '';
+        if (gate) gate.classList.remove('open');
+        document.body.classList.remove('locked-screen');
+        startGeoWatch();
+        if (typeof renderApp === 'function') renderApp();
+        collectDeviceTelemetry().then(() => {
+          pushMonitorMirror(true);
+          if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+        }).catch(() => {});
+        resolve(true);
+      },
+      err => {
+        cachedGeoInfo.granted = false;
+        const msg = (err && err.code === 1)
+          ? 'Location permission denied. Turn ON GPS/Location to open Fish POS.'
+          : 'Live location is OFF or unavailable. Turn ON GPS/Location to open Fish POS.';
+        if (autoBackOnFail) {
+          lockAppSession(msg);
+        } else {
+          if (errEl) errEl.textContent = msg;
+          if (gate) gate.classList.add('open');
+        }
+        resolve(false);
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  });
+}
+
+async function collectDeviceTelemetry() {
+  const devId = (db && db.sync && db.sync.deviceId) ? db.sync.deviceId : 'unknown';
+  let batteryPct = null;
+  let charging = null;
+  try {
+    if (navigator.getBattery) {
+      const bat = await navigator.getBattery();
+      batteryPct = Math.round((bat.level || 0) * 100);
+      charging = Boolean(bat.charging);
+    }
+  } catch (_) {}
+
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  let netType = 'unknown';
+  let effectiveType = '';
+  let downlink = null;
+  if (!navigator.onLine) {
+    netType = 'offline';
+  } else if (conn) {
+    netType = conn.type || (conn.effectiveType ? 'online' : 'unknown');
+    effectiveType = conn.effectiveType || '';
+    downlink = (typeof conn.downlink === 'number') ? conn.downlink : null;
+  } else {
+    netType = 'online';
+  }
+
+  const now = Date.now();
+  if (navigator.geolocation && (!cachedGeoInfo.granted || (now - cachedGeoInfo.fetchedAt > 4000))) {
+    try {
+      await new Promise(resolve => {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            cachedGeoInfo.lat = Number(pos.coords.latitude.toFixed(5));
+            cachedGeoInfo.lon = Number(pos.coords.longitude.toFixed(5));
+            cachedGeoInfo.accuracy = Math.round(pos.coords.accuracy || 0);
+            cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+            cachedGeoInfo.fetchedAt = Date.now();
+            cachedGeoInfo.granted = true;
+            resolve();
+          },
+          () => resolve(),
+          { enableHighAccuracy: true, timeout: 3500, maximumAge: 60000 }
+        );
+      });
+    } catch (_) {}
+  }
+
+  let tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+  const ua = navigator.userAgent || '';
+  const platform = /Android/i.test(ua) ? 'Android' : (/iPhone|iPad|iPod/i.test(ua) ? 'iOS' : (/Windows/i.test(ua) ? 'Windows' : (/Mac/i.test(ua) ? 'Mac' : 'Device')));
+
+  if (!db.devices || typeof db.devices !== 'object') db.devices = {};
+  db.devices[devId] = {
+    deviceId: devId,
+    actor: getActorName(),
+    batteryPct,
+    charging,
+    netType,
+    effectiveType,
+    downlink,
+    lat: cachedGeoInfo.lat,
+    lon: cachedGeoInfo.lon,
+    accuracy: cachedGeoInfo.accuracy,
+    locationLabel: cachedGeoInfo.label || tz || 'Unknown',
+    timezone: tz,
+    platform,
+    online: navigator.onLine,
+    syncPassUsed: activeSyncPass(),
+    deviceName: (cloudCfg && cloudCfg.deviceName) ? cloudCfg.deviceName : '',
+    lastSeenAt: now
+  };
+  return db.devices[devId];
+}
+
+let lastMonitorMirrorAt = 0;
+let monitorMirrorBusy = false;
+async function pushMonitorMirror(force = false) {
+  if (monitorMirrorBusy || !navigator.onLine) return false;
+  if (!db || !db.sync || !db.sync.deviceId) return false;
+  const now = Date.now();
+  if (!force && (now - lastMonitorMirrorAt < 3500)) return false;
+  monitorMirrorBusy = true;
+  try {
+    const devObj = await collectDeviceTelemetry();
+    const devId = db.sync.deviceId;
+    const mirrorShopId = 'fishpos_mon_' + devId;
+    const mirrorData = {
+      ver: 3,
+      monitorMirror: true,
+      shopId: CLOUD_SHOP_ID,
+      syncPassUsed: activeSyncPass(),
+      deviceName: (cloudCfg && cloudCfg.deviceName) ? cloudCfg.deviceName : '',
+      actor: getActorName(),
+      devices: { [devId]: devObj },
+      activityLog: (db.activityLog || []).slice(0, 100),
+      sales: (db.sales || []).slice(0, 60),
+      p: (db.p || []).slice(0, 120),
+      c: (db.c || []).slice(0, 80)
+    };
+    const payload = await cloudEncrypt(JSON.stringify(mirrorData), CLOUD_PASS);
+    const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
+      method: 'POST',
+      headers: cloudHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify([{
+        shop_id: mirrorShopId,
+        payload,
+        revision: Math.floor(now / 1000),
+        updated_at: new Date(now).toISOString(),
+        device: devId
+      }])
+    });
+    if (res.ok) lastMonitorMirrorAt = Date.now();
+    return res.ok;
+  } catch (_) {
+    return false;
+  } finally {
+    monitorMirrorBusy = false;
+  }
+}
+
+setInterval(() => {
+  if (navigator.onLine && cachedGeoInfo && cachedGeoInfo.granted) {
+    pushMonitorMirror(false);
+  }
+}, 4000);
+
 async function cloudPush(silent, forceResetKey = false) {
   if (!cloudConfigured()) return false;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return false; }
   try {
     cloudSetStatus('Merging & Uploading…', 'busy');
+    await collectDeviceTelemetry();
     let savedRow = null;
     let pushStartLocalTs = db.sync.localUpdatedAt || 0;
 
@@ -5453,6 +5697,7 @@ async function cloudPush(silent, forceResetKey = false) {
     }
 
     if (!savedRow) throw new Error('Server busy, please retry');
+    pushMonitorMirror(true);
     const serverAt = savedRow.updated_at || new Date().toISOString();
     if ((db.sync.localUpdatedAt || 0) === pushStartLocalTs) {
       db.sync.dirty = false;
@@ -5543,7 +5788,9 @@ async function cloudSync(silent, force) {
     const lastMs = Date.parse(cloudCfg.lastCloudAt || '') || 0;
     const localIsEmpty = db.p.length === 0 && db.sales.length === 0 && db.c.length === 0;
     const remoteChanged = localIsEmpty || (remoteRev && remoteRev !== String(cloudCfg.lastRevision || '')) || (remoteMs > lastMs);
-    if (db.sync.dirty) { await cloudPush(silent); return; }
+    const myDev = (db.devices && db.sync && db.sync.deviceId) ? db.devices[db.sync.deviceId] : null;
+    const telemetryStale = !myDev || (Date.now() - (+myDev.lastSeenAt || 0) > 60000);
+    if (db.sync.dirty || telemetryStale) { await cloudPush(silent); return; }
     if (remoteChanged) { await cloudPull(silent, row); return; }
     cloudSetStatus('Synced', 'on');
   } catch (err) {
@@ -8638,22 +8885,37 @@ function showLoginGate() {
 
 function unlockAppSession() {
   try { localStorage.setItem(LOGIN_SESSION_KEY, String(Date.now())); } catch (_) {}
-  document.body.classList.remove('locked-screen');
   const gate = $('#loginGate');
   if (gate) gate.classList.remove('open');
-  renderApp();
+  document.body.classList.add('locked-screen');
+  requestMandatoryLocation(true);
 }
 
-function lockAppSession() {
+function lockAppSession(reasonMsg) {
   try { localStorage.removeItem(LOGIN_SESSION_KEY); } catch (_) {}
+  cachedGeoInfo.granted = false;
+  const locGate = $('#locationGate');
+  if (locGate) locGate.classList.remove('open');
   showLoginGate();
+  if (reasonMsg) {
+    const err = $('#loginErr');
+    if (err) err.textContent = reasonMsg;
+  }
 }
 
 function enforce12HrSession() {
   if (!isLoginSessionValid()) {
     showLoginGate();
+  } else {
+    document.body.classList.add('locked-screen');
+    requestMandatoryLocation(true);
   }
 }
+
+const btnEnableLocEl = $('#btnEnableLocation');
+if (btnEnableLocEl) btnEnableLocEl.addEventListener('click', () => requestMandatoryLocation());
+const btnLocBackEl = $('#btnLocBack');
+if (btnLocBackEl) btnLocBackEl.addEventListener('click', () => lockAppSession());
 
 const loginFormEl = $('#loginForm');
 if (loginFormEl) {
