@@ -8466,32 +8466,34 @@ const ACTIONS = {
     const cust = db.c.find(c => c.id == val);
     if (!cust) return;
     openFormModal(
-      `Receive Payment · ${cust.name}`,
+      `Record Payment / Credit · ${cust.name}`,
       [
-        ['amt', `Payment Amount (${db.s.cur.trim() || 'Amt'})`, 'number', cust.bal > 0 ? cust.bal : ''],
-        ['method', 'Payment Method', 'select', 'Cash', ['Cash', 'Online Transfer', 'Card']],
+        ['amt', `Amount (${db.s.cur.trim() || 'Amt'})`, 'number', cust.bal > 0 ? cust.bal : ''],
+        ['method', 'Payment Method', 'select', 'Cash', ['Cash', 'Online Transfer', 'Card', 'Credit']],
         ['note', 'Reference / Note (Optional)', 'text', '']
       ],
       vals => {
         const amt = +vals.amt;
         if (!(amt > 0)) {
-          showToast('Enter a valid payment amount.');
+          showToast('Enter a valid amount.');
           return false;
         }
-        applyCustBalDelta(cust, -amt);
+        const isCredit = vals.method === 'Credit';
+        applyCustBalDelta(cust, isCredit ? amt : -amt);
         db.custPayments.push(stampRecord({
           id: makeUniqueId(),
           date: new Date().toISOString(),
           cid: cust.id,
           cname: cust.name,
           amt: round2(amt),
+          kind: isCredit ? 'Credit' : 'Debit',
           method: vals.method || 'Cash',
-          note: vals.note || ''
+          note: (vals.note || '').trim()
         }));
-        logActivity('upd', 'Credit Payment', `${cust.name} paid ${fmtMoney(amt)} (${vals.method || 'Cash'})`);
+        logActivity('upd', isCredit ? 'Credit Added' : 'Credit Payment', `${cust.name} ${isCredit ? '+' : 'paid'} ${fmtMoney(amt)} (${vals.method || 'Cash'})${vals.note ? ' · ' + vals.note : ''}`);
         persist();
         renderCustomersView();
-        showToast('Payment recorded.');
+        showToast(isCredit ? 'Credit / Udhaar added.' : 'Payment recorded.');
       },
       'Record Payment'
     );
