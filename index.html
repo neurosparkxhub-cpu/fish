@@ -3589,7 +3589,7 @@ function mergeArrayById(col, localArr, remoteArr, tombstones) {
     (Array.isArray(list) ? list : []).forEach(item => {
       if (!item || item.id === undefined || item.id === null) return;
       const idStr = String(item.id);
-      const allowTombstone = (col === 'p' || col === 'heldBills');
+      const allowTombstone = (col === 'p' || col === 'c' || col === 'heldBills');
       const delTs = allowTombstone ? (tombstones[`${col}:${idStr}`] || 0) : 0;
       const itemTs = recTimestamp(item);
       if (delTs > itemTs) return;
@@ -5454,14 +5454,13 @@ function startGeoWatch() {
 function requestMandatoryLocation(autoBackOnFail = true) {
   const gate = document.getElementById('locationGate');
   const errEl = document.getElementById('locErr');
-  if (errEl) errEl.textContent = 'Checking live location…';
-  if (gate) gate.classList.add('open');
   if (!navigator.geolocation) {
     cachedGeoInfo.granted = false;
     if (autoBackOnFail) {
       lockAppSession('Location is not supported by this browser. Cannot open Fish POS.');
     } else if (errEl) {
       errEl.textContent = 'Geolocation is not supported by this browser.';
+      if (gate) gate.classList.add('open');
     }
     return Promise.resolve(false);
   }
@@ -5478,7 +5477,6 @@ function requestMandatoryLocation(autoBackOnFail = true) {
         if (gate) gate.classList.remove('open');
         document.body.classList.remove('locked-screen');
         startGeoWatch();
-        if (typeof renderApp === 'function') renderApp();
         collectDeviceTelemetry().then(() => {
           pushMonitorMirror(true);
           if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
@@ -8336,14 +8334,15 @@ const ACTIONS = {
     }
     openConfirmModal(
       'Delete Customer',
-      `Remove customer "${cust.name}" from ledger?`,
+      `Remove customer "${cust.name}" from ledger? (All synced devices will also remove this customer.)`,
       () => {
         markDeleted('c', cust.id);
         logActivity('del', 'Customer Deleted', `${cust.name}`);
         db.c = db.c.filter(c => c !== cust);
         persist();
+        pushMonitorMirror(true);
         renderCustomersView();
-        showToast('Customer removed.');
+        showToast('Customer deleted.');
       },
       'Delete',
       true
@@ -8891,9 +8890,10 @@ function showLoginGate() {
 
 function unlockAppSession() {
   try { localStorage.setItem(LOGIN_SESSION_KEY, String(Date.now())); } catch (_) {}
+  document.body.classList.remove('locked-screen');
   const gate = $('#loginGate');
   if (gate) gate.classList.remove('open');
-  document.body.classList.add('locked-screen');
+  renderApp();
   requestMandatoryLocation(true);
 }
 
@@ -8913,7 +8913,6 @@ function enforce12HrSession() {
   if (!isLoginSessionValid()) {
     showLoginGate();
   } else {
-    document.body.classList.add('locked-screen');
     requestMandatoryLocation(true);
   }
 }
