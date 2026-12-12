@@ -3277,6 +3277,130 @@ html, body {
 .cust-opt:last-child{border-bottom:none}
 .cust-opt:hover,.cust-opt.active{background:rgba(37,99,235,.08)}
 .cust-opt small{color:var(--muted,#64748b);font-size:11px}
+
+.ledger-search-wrap {
+  position: relative;
+  width: 100%;
+}
+.ledger-search-wrap svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.ledger-search-wrap input {
+  width: 100%;
+  padding-left: 38px !important;
+  height: 42px;
+  border-radius: 11px;
+  font-size: 13.5px;
+}
+.cust-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cust-ledger-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: border-color .15s, box-shadow .15s;
+}
+.cust-ledger-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+}
+.cust-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cust-card-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.25;
+}
+.cust-card-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.cust-card-note {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #334155;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+.cust-bal-pill {
+  text-align: right;
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.cust-bal-pill .lbl {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.cust-bal-pill .val {
+  font-size: 15px;
+  font-weight: 800;
+}
+.cust-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.cust-actions-grid .btn {
+  width: 100%;
+  justify-content: center;
+  height: 34px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.btn-sms {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.btn-sms:hover {
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
+  color: #ffffff;
+}
+@media (max-width: 640px) {
+  .cust-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cust-actions-grid .btn-del-span {
+    grid-column: span 2;
+  }
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -7129,27 +7253,38 @@ function renderCustomerRows() {
     ? db.c.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q))
     : db.c;
   if (!list.length) {
-    return `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">${q ? 'No matching customers found.' : 'No customers added yet.'}</td></tr>`;
+    return `<div class="panel" style="text-align:center;color:var(--muted);padding:28px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
   }
-  return list.map(c => `
-    <tr>
-      <td><b>${esc(c.name)}</b>${c.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.note)}</div>` : ''}</td>
-      <td>${esc(c.phone || '—')}</td>
-      <td style="font-weight:700;color:${(c.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(c.bal || 0)}</td>
-      <td>
-        ${c.addedBy ? `<b>${esc(c.addedBy)}</b>` : ''}
-        <div style="font-size:11px;color:var(--muted)">${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</div>
-      </td>
-      <td>
-        <div class="hstack" style="gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn btn-primary btn-sm" data-pay-cust="${c.id}">Record Payment</button>
-          <button type="button" class="btn btn-sm" data-ledger-cust="${c.id}">Statement</button>
-          <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
-          <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash}</button>
+  return `<div class="cust-card-list">${list.map(c => {
+    const bal = +c.bal || 0;
+    const balColor = bal > 0 ? 'var(--bad)' : 'var(--ok)';
+    return `
+      <div class="cust-ledger-card">
+        <div class="cust-card-top">
+          <div style="min-width:0;flex:1">
+            <div class="cust-card-name">${esc(c.name)}</div>
+            <div class="cust-card-meta">
+              <span>${esc(c.phone || 'No phone')}</span>
+              <span>•</span>
+              <span>${c.addedBy ? esc(c.addedBy) + ' · ' : ''}${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</span>
+            </div>
+            ${c.note ? `<div class="cust-card-note">${esc(c.note)}</div>` : ''}
+          </div>
+          <div class="cust-bal-pill">
+            <span class="lbl">Balance Due</span>
+            <span class="val" style="color:${balColor}">${fmtMoney(bal)}</span>
+          </div>
         </div>
-      </td>
-    </tr>
-  `).join('');
+        <div class="cust-actions-grid">
+          <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Statement</button>
+          <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp} Remind</button>
+          <button type="button" class="btn btn-sms btn-sm" data-sms-cust="${c.id}">SMS</button>
+          <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm btn-del-span" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash} Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('')}</div>`;
 }
 
 function renderCustomersView() {
@@ -7159,7 +7294,7 @@ function renderCustomersView() {
     <div class="page-header">
       <div>
         <h2>Customer Credit Ledger</h2>
-        <p class="page-sub">Track credit balances, account statements, and collections.</p>
+        <p class="page-sub">Track credit balances, account statements, and send reminders.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-add-cust>+ Add Customer</button>
@@ -7189,30 +7324,15 @@ function renderCustomersView() {
       </div>
     </div>
 
-    <div class="panel" style="margin-bottom:12px;padding:12px">
-      <div class="search-wrap" style="max-width:440px">
+    <div class="panel" style="margin-bottom:14px;padding:12px">
+      <div class="ledger-search-wrap">
         ${ICONS.search}
         <input id="custLedgerSearch" type="search" placeholder="Search customer by name or phone…" value="${esc(custQuery)}">
       </div>
     </div>
 
-    <div class="panel">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Phone / WhatsApp</th>
-              <th>Balance Due</th>
-              <th>Added By &amp; Date</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="custTableBody">
-            ${renderCustomerRows()}
-          </tbody>
-        </table>
-      </div>
+    <div id="custTableBody">
+      ${renderCustomerRows()}
     </div>
   `;
 }
@@ -7277,7 +7397,7 @@ function openCustomerLedgerModal(custId) {
           <button type="button" class="btn btn-primary btn-sm grow" data-ledger-mode="Debit">− Payment Received (Minus)</button>
           <button type="button" class="btn btn-sm grow" data-ledger-mode="Credit">+ Add Credit / Udhaar</button>
         </div>
-        <div class="hstack" style="gap:8px;margin-bottom:8px">
+        <div class="hstack" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
           <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})" style="flex:1">
           <input id="ledgerAdjNote" type="text" placeholder="Note / Reason (e.g., Cash paid, Fish credit)…" style="flex:2">
         </div>
@@ -8564,8 +8684,29 @@ const ACTIONS = {
   'wa-cust': val => {
     const cust = db.c.find(c => c.id == val);
     if (!cust) return;
-    const msg = `${db.s.shop} — Account Reminder: Hello ${cust.name}, your current balance due is ${fmtMoney(cust.bal || 0)}. Thank you!`;
+    const msg = `Dear ${cust.name}, this is a polite reminder from ${db.s.shop}. Your current balance due is ${fmtMoney(cust.bal || 0)}. Kindly settle at your earliest convenience. Thank you!`;
     openWhatsAppChat(cust.phone, msg);
+  },
+  'sms-cust': val => {
+    const cust = db.c.find(c => c.id == val);
+    if (!cust) return;
+    const rawPhone = String(cust.phone || '').trim();
+    const dial = rawPhone.replace(/[^\d+]/g, '');
+    if (!dial) {
+      showToast('No phone number saved for this customer.');
+      return;
+    }
+    const bal = +cust.bal || 0;
+    const msg = bal > 0
+      ? `Dear ${cust.name}, this is a polite payment reminder from ${db.s.shop}. Your outstanding balance is ${fmtMoney(bal)}. Kindly clear your dues at your earliest convenience. Thank you.`
+      : `Dear ${cust.name}, thank you for your business with ${db.s.shop}. Your account balance is currently settled (${fmtMoney(0)}).`;
+    const smsUrl = `sms:${dial}?body=${encodeURIComponent(msg)}`;
+    const a = document.createElement('a');
+    a.href = smsUrl;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`Opening SMS to ${cust.phone}`);
   },
   'del-cust': val => {
     const cust = db.c.find(c => c.id == val);
