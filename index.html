@@ -3416,6 +3416,40 @@ function stampRecord(rec) {
   return rec;
 }
 
+function makeOpId() {
+  return `${db.sync.deviceId}:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function applyStockDelta(prod, delta) {
+  if (!prod) return;
+  const d = round2(delta);
+  if (!prod.ops || typeof prod.ops !== 'object') {
+    prod.baseStock = round2(prod.stock || 0);
+    prod.ops = {};
+  }
+  if (d !== 0) {
+    prod.ops[makeOpId()] = d;
+  }
+  const sumOps = Object.values(prod.ops).reduce((a, b) => a + (+b || 0), 0);
+  prod.stock = round2((+prod.baseStock || 0) + sumOps);
+  stampRecord(prod);
+}
+
+function applyCustBalDelta(cust, delta) {
+  if (!cust) return;
+  const d = round2(delta);
+  if (!cust.ops || typeof cust.ops !== 'object') {
+    cust.baseBal = round2(cust.bal || 0);
+    cust.ops = {};
+  }
+  if (d !== 0) {
+    cust.ops[makeOpId()] = d;
+  }
+  const sumOps = Object.values(cust.ops).reduce((a, b) => a + (+b || 0), 0);
+  cust.bal = round2((+cust.baseBal || 0) + sumOps);
+  stampRecord(cust);
+}
+
 function markDeleted(col, id) {
   if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = {};
   const now = Date.now();
@@ -3518,8 +3552,26 @@ function mergeArrayById(col, localArr, remoteArr, tombstones) {
       const itemTs = recTimestamp(item);
       if (delTs > itemTs) return;
       const existing = map.get(idStr);
-      if (!existing || itemTs > recTimestamp(existing)) {
+      if (!existing) {
         map.set(idStr, item);
+      } else {
+        const winner = itemTs > recTimestamp(existing) ? Object.assign({}, item) : Object.assign({}, existing);
+        if (col === 'p' && (existing.ops || item.ops)) {
+          const base = (existing.baseStock !== undefined) ? +existing.baseStock : (item.baseStock !== undefined ? +item.baseStock : 0);
+          const mergedOps = Object.assign({}, existing.ops || {}, item.ops || {});
+          winner.baseStock = round2(base);
+          winner.ops = mergedOps;
+          const sumOps = Object.values(mergedOps).reduce((a, b) => a + (+b || 0), 0);
+          winner.stock = round2(winner.baseStock + sumOps);
+        } else if (col === 'c' && (existing.ops || item.ops)) {
+          const base = (existing.baseBal !== undefined) ? +existing.baseBal : (item.baseBal !== undefined ? +item.baseBal : 0);
+          const mergedOps = Object.assign({}, existing.ops || {}, item.ops || {});
+          winner.baseBal = round2(base);
+          winner.ops = mergedOps;
+          const sumOps = Object.values(mergedOps).reduce((a, b) => a + (+b || 0), 0);
+          winner.bal = round2(winner.baseBal + sumOps);
+        }
+        map.set(idStr, winner);
       }
     });
   };
@@ -5617,15 +5669,11 @@ function finalizeSaleTransaction() {
 
   items.forEach(item => {
     const prod = findProd(item.id);
-    if (prod) {
-      prod.stock = round2(prod.stock - item.qty);
-      stampRecord(prod);
-    }
+    if (prod) applyStockDelta(prod, -item.qty);
   });
 
   if (cust && totals.due > 0) {
-    cust.bal = round2((cust.bal || 0) + totals.due);
-    stampRecord(cust);
+    applyCustBalDelta(cust, totals.due);
   }
 
   db.sales.unshift(sale);
@@ -6210,12 +6258,16 @@ function saveProductForm(fromModal) {
   if (editingProdId) {
     const target = findProd(editingProdId);
     if (target) {
+      const oldStock = round2(target.stock || 0);
+      const newStock = round2(payload.stock || 0);
+      const stockDiff = round2(newStock - oldStock);
+      delete payload.stock;
       Object.assign(target, payload);
-      stampRecord(target);
+      applyStockDelta(target, stockDiff);
       logActivity('upd', 'Item Updated', `${target.name} · ${fmtMoney(target.price)}/${target.unit} · Stock ${fmtQty(target.unit, target.stock)}`);
     }
   } else {
-    const newProd = stampRecord({ id: Date.now(), ...payload });
+    const newProd = stampRecord({ id: Date.now(), ...payload, baseStock: round2(payload.stock || 0), ops: {} });
     db.p.push(newProd);
     logActivity('add', 'New Item Added', `${newProd.name} · ${fmtMoney(newProd.price)}/${newProd.unit} · Stock ${fmtQty(newProd.unit, newProd.stock)}`);
   }
@@ -7173,7 +7225,7 @@ const ACTIONS = {
         }
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        const newCust = stampRecord({ id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, addedBy: actor, addedAt: new Date().toISOString() });
+        const newCust = stampRecord({ id: Date.now(), name: vals.name, phone: vals.phone || '', bal: 0, baseBal: 0, ops: {}, addedBy: actor, addedAt: new Date().toISOString() });
         db.c.push(newCust);
         logActivity('add', 'Customer Added', `${newCust.name}`);
         checkoutUi.cid = String(newCust.id);
@@ -7325,14 +7377,13 @@ const ACTIONS = {
         const prevStock = Math.max(0, prod.stock);
         const totalStock = prevStock + qty;
         prod.cost = round2(((prevStock * prod.cost) + (qty * cost)) / totalStock);
-        prod.stock = round2(prod.stock + qty);
         if (vals.sup) {
           prod.source = vals.sup;
           db.buys.push(stampRecord({ id: Date.now(), date: new Date().toISOString(), pid: prod.id, name: prod.name, qty, cost, sup: vals.sup }));
         }
         prod.addedBy = actor;
         prod.addedAt = new Date().toISOString();
-        stampRecord(prod);
+        applyStockDelta(prod, qty);
         logActivity('add', 'Stock Received', `${prod.name} +${fmtQty(prod.unit, qty)} @ ${fmtMoney(cost)}${vals.sup ? ' (' + vals.sup + ')' : ''}`);
         persist();
         renderApp();
@@ -7359,8 +7410,7 @@ const ACTIONS = {
         }
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        prod.stock = round2(prod.stock - qty);
-        stampRecord(prod);
+        applyStockDelta(prod, -qty);
         const wRec = stampRecord({
           id: Date.now(),
           date: new Date().toISOString(),
@@ -7400,6 +7450,8 @@ const ACTIONS = {
           name: vals.name,
           phone: vals.phone || '',
           bal: 0,
+          baseBal: 0,
+          ops: {},
           addedBy: actor,
           addedAt: new Date().toISOString()
         });
@@ -7428,8 +7480,7 @@ const ACTIONS = {
           showToast('Enter a valid payment amount.');
           return false;
         }
-        cust.bal = round2((cust.bal || 0) - amt);
-        stampRecord(cust);
+        applyCustBalDelta(cust, -amt);
         db.custPayments.push(stampRecord({
           id: Date.now(),
           date: new Date().toISOString(),
@@ -7493,17 +7544,11 @@ const ACTIONS = {
       () => {
         sale.items.forEach(item => {
           const prod = findProd(item.id);
-          if (prod) {
-            prod.stock = round2(prod.stock + item.qty);
-            stampRecord(prod);
-          }
+          if (prod) applyStockDelta(prod, item.qty);
         });
         if (sale.cid && sale.due > 0) {
           const cust = db.c.find(c => c.id === sale.cid);
-          if (cust) {
-            cust.bal = round2((cust.bal || 0) - sale.due);
-            stampRecord(cust);
-          }
+          if (cust) applyCustBalDelta(cust, -sale.due);
         }
         markDeleted('sales', sale.id);
         logActivity('del', `Invoice #${sale.no} Refunded`, `${sale.cust} · ${fmtMoney(sale.total)}`);
@@ -7660,30 +7705,57 @@ const ACTIONS = {
   },
   'reset-all': () => {
     openFormModal(
-      'Reset All Application Data',
+      'Factory Reset System',
       [
-        ['resetPass', 'Enter Current Time Password (HHMM) to Reset System', 'password', '']
+        ['resetPass', 'Enter Password', 'password', '']
       ],
       vals => {
         const entered = String(vals.resetPass || '').replace(/[:\s]/g, '');
         if (!entered) {
-          showToast('Please enter the current time password.');
+          showToast('Please enter password.');
           return false;
         }
         if (!isValid12HrTimePass(entered)) {
-          showToast('Incorrect password! Enter current 12-hour time (e.g. 1150).');
+          showToast('Incorrect password.');
           return false;
         }
-        (async () => {
-          await createOfflineSnapshot('Pre-Reset Safety Backup');
-          db = defaultState();
-          checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
-          editingProdId = null;
-          activeTab = 'sell';
-          persist();
-          renderApp();
-          showToast('Application reset to defaults.');
-        })();
+        // Save offline safety snapshot without blocking the reset
+        createOfflineSnapshot('Pre-Reset Safety Backup').catch(() => {});
+
+        // Preserve tombstones for all existing records so Cloud Sync never resurrects deleted data
+        const resetTombstones = Object.assign({}, db.tombstones || {});
+        const nowTs = Date.now();
+        ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'].forEach(col => {
+          (db[col] || []).forEach(item => {
+            if (item && item.id !== undefined && item.id !== null) {
+              resetTombstones[`${col}:${item.id}`] = nowTs;
+            }
+          });
+        });
+
+        db = defaultState();
+        db.s.shop = 'Hamza Fish House';
+        db.s.updatedAt = nowTs;
+        db.tombstones = resetTombstones;
+
+        checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
+        editingProdId = null;
+        searchQuery = '';
+        selectedCat = '';
+        stockSearch = '';
+        histQuery = '';
+        lastReceipt = null;
+        billDrawerOpen = false;
+        activeTab = 'sell';
+
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
+        persist();
+        flushMirrors();
+        renderApp();
+        if (cloudCfg.enabled) {
+          saveCloudCfg({ enabled: false, lastCloudAt: '', lastRevision: '' });
+        }
+        showToast('Factory reset complete. All data cleared.');
       },
       'Verify & Reset Everything'
     );
