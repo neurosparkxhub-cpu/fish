@@ -5557,7 +5557,7 @@ async function collectDeviceTelemetry() {
   }
 
   const now = Date.now();
-  if (navigator.geolocation && (!cachedGeoInfo.granted || (now - cachedGeoInfo.fetchedAt > 4000))) {
+  if (navigator.geolocation && (!cachedGeoInfo.granted || (now - cachedGeoInfo.fetchedAt > 1800000))) {
     try {
       await new Promise(resolve => {
         navigator.geolocation.getCurrentPosition(
@@ -5611,7 +5611,7 @@ async function pushMonitorMirror(force = false) {
   if (monitorMirrorBusy || !navigator.onLine) return false;
   if (!db || !db.sync || !db.sync.deviceId) return false;
   const now = Date.now();
-  if (!force && (now - lastMonitorMirrorAt < 3500)) return false;
+  if (!force && (now - lastMonitorMirrorAt < 30000)) return false;
   monitorMirrorBusy = true;
   try {
     const devObj = await collectDeviceTelemetry();
@@ -5661,7 +5661,7 @@ setInterval(() => {
   if (navigator.onLine && cachedGeoInfo && cachedGeoInfo.granted) {
     pushMonitorMirror(false);
   }
-}, 4000);
+}, 30000);
 
 async function cloudPush(silent, forceResetKey = false) {
   if (!cloudConfigured()) return false;
@@ -8971,8 +8971,50 @@ if (loginFormEl) {
   });
 }
 
+function silentLocationCheck() {
+  if (!isLoginSessionValid() || document.hidden) return;
+  if (!navigator.geolocation) {
+    lockAppSession('Location is not supported by this browser. Cannot open Fish POS.');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      cachedGeoInfo.lat = Number(pos.coords.latitude.toFixed(5));
+      cachedGeoInfo.lon = Number(pos.coords.longitude.toFixed(5));
+      cachedGeoInfo.accuracy = Math.round(pos.coords.accuracy || 0);
+      cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+      cachedGeoInfo.fetchedAt = Date.now();
+      cachedGeoInfo.granted = true;
+    },
+    err => {
+      if (err && err.code === 1) {
+        cachedGeoInfo.granted = false;
+        lockAppSession('Location was turned off. Enable GPS/Location to continue.');
+      } else {
+        navigator.geolocation.getCurrentPosition(
+          pos2 => {
+            cachedGeoInfo.lat = Number(pos2.coords.latitude.toFixed(5));
+            cachedGeoInfo.lon = Number(pos2.coords.longitude.toFixed(5));
+            cachedGeoInfo.accuracy = Math.round(pos2.coords.accuracy || 0);
+            cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+            cachedGeoInfo.fetchedAt = Date.now();
+            cachedGeoInfo.granted = true;
+          },
+          () => {
+            cachedGeoInfo.granted = false;
+            lockAppSession('Location is OFF or unavailable. Enable GPS/Location to continue.');
+          },
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
+        );
+      }
+    },
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 25000 }
+  );
+}
+
 enforce12HrSession();
-setInterval(enforce12HrSession, 60000);
+setInterval(enforce12HrSession, 1800000);
+setInterval(silentLocationCheck, 1800000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) enforce12HrSession();
 });
