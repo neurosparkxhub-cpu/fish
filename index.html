@@ -3294,6 +3294,7 @@ html, body {
 }
 .ledger-search-wrap input {
   width: 100%;
+  box-sizing: border-box;
   padding-left: 36px !important;
   height: 38px;
   border-radius: 10px;
@@ -3301,60 +3302,61 @@ html, body {
   background: #f8fafc;
 }
 .cust-scroll-box {
-  max-height: calc(100vh - 330px);
+  max-height: calc(100vh - 295px);
   min-height: 240px;
   overflow-y: auto;
-  padding-right: 2px;
-  -webkit-overflow-scrolling: touch;
-}
-.cust-card-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.cust-ledger-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 3.5px solid #cbd5e1;
-  border-radius: 12px;
-  padding: 10px 12px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  -webkit-overflow-scrolling: touch;
 }
-.cust-ledger-card.has-due {
+.cust-list-row {
+  padding: 8px 11px;
+  border-bottom: 1px solid #f1f5f9;
+  border-left: 3px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.cust-list-row:last-child {
+  border-bottom: none;
+}
+.cust-list-row.has-due {
   border-left-color: var(--bad);
 }
-.cust-ledger-card.is-clear {
+.cust-list-row.is-clear {
   border-left-color: var(--ok);
 }
-.cust-card-top {
+.cust-row-main {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.cust-row-left {
+  display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
-}
-.cust-id-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   min-width: 0;
   flex: 1;
 }
 .cust-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
   color: #ffffff;
   font-weight: 800;
-  font-size: 12px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.cust-card-name {
-  font-size: 13.5px;
+.cust-row-title {
+  font-size: 13px;
   font-weight: 800;
   color: var(--text);
   line-height: 1.2;
@@ -3362,102 +3364,96 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cust-card-meta {
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.cust-card-note {
-  display: inline-block;
-  margin-top: 3px;
+.cust-row-sub {
   font-size: 10.5px;
-  font-weight: 600;
-  color: #334155;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 1px 6px;
-  max-width: 100%;
+  color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cust-bal-pill {
-  text-align: right;
-  flex-shrink: 0;
-  padding: 4px 9px;
-  border-radius: 9px;
+.cust-bal-chip {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 7px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
+  color: var(--ok);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
-.cust-bal-pill.due {
+.cust-bal-chip.due {
   background: #fef2f2;
   border-color: #fecaca;
+  color: var(--bad);
 }
-.cust-bal-pill .lbl {
-  display: block;
-  font-size: 8.5px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--muted);
+.cust-row-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
-.cust-bal-pill .val {
-  font-size: 13px;
-  font-weight: 800;
+.cust-note-mini {
+  font-size: 10px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 110px;
 }
-.cust-actions-grid {
+.cust-actions-inline {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
-  padding-top: 7px;
-  border-top: 1px solid #f1f5f9;
+  gap: 4px;
+  flex: 1;
 }
-.cust-actions-grid .btn {
+.cust-actions-inline .btn {
   width: 100%;
+  min-width: 0;
   justify-content: center;
-  height: 29px;
-  padding: 0 4px;
-  font-size: 11px;
+  height: 25px;
+  padding: 0 3px;
+  font-size: 10.5px;
   font-weight: 700;
-  border-radius: 8px;
+  border-radius: 6px;
   white-space: nowrap;
-  gap: 3px;
+  gap: 2px;
 }
-.cust-actions-grid .btn svg {
-  width: 12px;
-  height: 12px;
+.cust-actions-inline .btn svg {
+  width: 11px;
+  height: 11px;
 }
 .btn-sms {
-  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-  border-color: #0284c7;
-  color: #ffffff;
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
 }
 .btn-sms:hover {
-  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
 }
 /* Stylish Ledger Statement Modal */
 .stmt-hero {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
-  border-radius: 14px;
-  padding: 13px 14px;
+  border-radius: 13px;
+  padding: 12px 13px;
   margin-bottom: 10px;
 }
 .stmt-hero-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .stmt-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font-weight: 800;
@@ -3471,15 +3467,16 @@ html, body {
   text-align: right;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  padding: 5px 10px;
+  border-radius: 9px;
+  padding: 4px 9px;
+  flex-shrink: 0;
 }
 .stmt-meta-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 9px;
-  padding-top: 8px;
+  gap: 4px 10px;
+  margin-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11px;
   color: #cbd5e1;
@@ -3488,22 +3485,41 @@ html, body {
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 11px;
+  padding: 10px;
   margin-bottom: 10px;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 .stmt-seg {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
   margin-bottom: 8px;
 }
 .stmt-seg .btn {
-  height: 33px;
-  font-size: 11.5px;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  font-size: 11px;
   font-weight: 700;
-  border-radius: 9px;
+  border-radius: 8px;
   justify-content: center;
   padding: 0 6px;
+}
+.stmt-inputs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.stmt-inputs-grid input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 36px;
+  font-size: 12.5px;
+  padding: 0 9px;
+  border-radius: 8px;
 }
 .stmt-entry {
   display: flex;
@@ -3517,11 +3533,12 @@ html, body {
   margin-bottom: 6px;
 }
 .stmt-badge {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   padding: 3px 8px;
-  border-radius: 8px;
+  border-radius: 7px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 .stmt-badge.credit {
   background: #fef2f2;
@@ -3532,6 +3549,24 @@ html, body {
   background: #f0fdf4;
   color: var(--ok);
   border: 1px solid #bbf7d0;
+}
+.stmt-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.stmt-footer-grid.no-phone {
+  grid-template-columns: 1fr;
+}
+.stmt-footer-grid .btn {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 9px;
+  justify-content: center;
+  padding: 0 6px;
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -7385,39 +7420,37 @@ function renderCustomerRows() {
     ? db.c.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q))
     : db.c;
   if (!list.length) {
-    return `<div class="panel" style="text-align:center;color:var(--muted);padding:24px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
+    return `<div style="text-align:center;color:var(--muted);padding:28px;font-size:13px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
   }
-  return `<div class="cust-card-list">${list.map(c => {
+  return list.map(c => {
     const bal = +c.bal || 0;
     const isDue = bal > 0;
-    const balColor = isDue ? 'var(--bad)' : 'var(--ok)';
     const initials = (c.name || 'C').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'C';
     return `
-      <div class="cust-ledger-card ${isDue ? 'has-due' : 'is-clear'}">
-        <div class="cust-card-top">
-          <div class="cust-id-row">
+      <div class="cust-list-row ${isDue ? 'has-due' : 'is-clear'}">
+        <div class="cust-row-main">
+          <div class="cust-row-left">
             <div class="cust-avatar">${esc(initials)}</div>
             <div style="min-width:0;flex:1">
-              <div class="cust-card-name">${esc(c.name)}</div>
-              <div class="cust-card-meta">${esc(c.phone || 'No phone')}${c.addedAt ? ' · ' + esc(new Date(c.addedAt).toLocaleDateString()) : ''}</div>
-              ${c.note ? `<div class="cust-card-note">${esc(c.note)}</div>` : ''}
+              <div class="cust-row-title">${esc(c.name)}</div>
+              <div class="cust-row-sub">${esc(c.phone || 'No phone')}${c.addedAt ? ' · ' + esc(new Date(c.addedAt).toLocaleDateString()) : ''}</div>
             </div>
           </div>
-          <div class="cust-bal-pill ${isDue ? 'due' : ''}">
-            <span class="lbl">Balance</span>
-            <span class="val" style="color:${balColor}">${fmtMoney(bal)}</span>
-          </div>
+          <span class="cust-bal-chip ${isDue ? 'due' : ''}">${fmtMoney(bal)}</span>
         </div>
-        <div class="cust-actions-grid">
-          <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Statement</button>
-          <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp} Remind</button>
-          <button type="button" class="btn btn-sms btn-sm" data-sms-cust="${c.id}">SMS</button>
-          <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
-          <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash} Del</button>
+        <div class="cust-row-foot">
+          ${c.note ? `<span class="cust-note-mini" title="${esc(c.note)}">${esc(c.note)}</span>` : ''}
+          <div class="cust-actions-inline">
+            <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Stmt</button>
+            <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp} WA</button>
+            <button type="button" class="btn btn-sms btn-sm" data-sms-cust="${c.id}">SMS</button>
+            <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash}</button>
+          </div>
         </div>
       </div>
     `;
-  }).join('')}</div>`;
+  }).join('');
 }
 
 function renderCustomersView() {
@@ -7546,9 +7579,9 @@ function openCustomerLedgerModal(custId) {
           <button type="button" class="btn btn-primary btn-sm" data-ledger-mode="Debit">− Payment (Minus)</button>
           <button type="button" class="btn btn-sm" data-ledger-mode="Credit">+ Credit (Udhaar)</button>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:6px;margin-bottom:7px">
-          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})" style="height:36px;font-size:12.5px">
-          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason…" style="height:36px;font-size:12.5px">
+        <div class="stmt-inputs-grid">
+          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})">
+          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason…">
         </div>
         <button type="button" class="btn btn-dark btn-sm" style="width:100%;height:34px;border-radius:9px" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
       </div>
@@ -7565,10 +7598,10 @@ function openCustomerLedgerModal(custId) {
         `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px">No ledger entries yet.</div>'}
       </div>
 
-      <div class="hstack" style="gap:6px">
-        ${cust.phone ? `<button type="button" class="btn btn-wa btn-sm grow" style="height:36px" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
-        ${cust.phone ? `<button type="button" class="btn btn-sms btn-sm grow" style="height:36px" data-sms-cust="${cust.id}">SMS</button>` : ''}
-        <button type="button" class="btn btn-sm grow" style="height:36px" data-close>Close</button>
+      <div class="stmt-footer-grid ${cust.phone ? '' : 'no-phone'}">
+        ${cust.phone ? `<button type="button" class="btn btn-wa btn-sm" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
+        ${cust.phone ? `<button type="button" class="btn btn-sms btn-sm" data-sms-cust="${cust.id}">SMS</button>` : ''}
+        <button type="button" class="btn btn-sm" data-close>Close</button>
       </div>
     </div>
   `;
