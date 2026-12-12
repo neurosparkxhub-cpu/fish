@@ -3278,46 +3278,65 @@ html, body {
 .cust-opt:hover,.cust-opt.active{background:rgba(37,99,235,.08)}
 .cust-opt small{color:var(--muted,#64748b);font-size:11px}
 
+.cust-kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+.cust-kpi-grid .kpi-card {
+  padding: 8px 9px !important;
+  border-radius: 10px !important;
+}
+.cust-kpi-grid .kpi-label {
+  font-size: 9px !important;
+  line-height: 1.15 !important;
+  margin-bottom: 2px !important;
+}
+.cust-kpi-grid .kpi-value {
+  font-size: 13.5px !important;
+  line-height: 1.2 !important;
+}
 .ledger-search-wrap {
   position: relative;
   width: 100%;
 }
 .ledger-search-wrap svg {
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   color: var(--muted);
   pointer-events: none;
 }
 .ledger-search-wrap input {
   width: 100%;
   box-sizing: border-box;
-  padding-left: 36px !important;
-  height: 38px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding-left: 33px !important;
+  height: 35px;
+  border-radius: 9px;
+  font-size: 12.5px;
   background: #f8fafc;
 }
 .cust-scroll-box {
-  max-height: calc(100vh - 295px);
-  min-height: 240px;
+  max-height: calc(100dvh - 265px);
+  min-height: 260px;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   -webkit-overflow-scrolling: touch;
 }
 .cust-list-row {
-  padding: 8px 11px;
+  padding: 6px 9px;
   border-bottom: 1px solid #f1f5f9;
   border-left: 3px solid #cbd5e1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 .cust-list-row:last-child {
   border-bottom: none;
@@ -3332,50 +3351,50 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 .cust-row-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   flex: 1;
 }
 .cust-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
   background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
   color: #ffffff;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 .cust-row-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--text);
-  line-height: 1.2;
+  line-height: 1.15;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .cust-row-sub {
-  font-size: 10.5px;
+  font-size: 10px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .cust-bal-chip {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 7px;
+  padding: 2px 7px;
+  border-radius: 6px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   color: var(--ok);
@@ -3391,19 +3410,19 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
 }
 .cust-note-mini {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #475569;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 5px;
-  padding: 1px 6px;
+  padding: 1px 5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 110px;
+  max-width: 90px;
 }
 .cust-actions-inline {
   display: grid;
@@ -3415,17 +3434,17 @@ html, body {
   width: 100%;
   min-width: 0;
   justify-content: center;
-  height: 25px;
+  height: 23px;
   padding: 0 3px;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   border-radius: 6px;
   white-space: nowrap;
   gap: 2px;
 }
 .cust-actions-inline .btn svg {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
 }
 .btn-sms {
   background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
@@ -3485,10 +3504,9 @@ html, body {
   background: #f8fafc;
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 10px;
+  padding: 11px;
   margin-bottom: 10px;
   box-sizing: border-box;
-  overflow: hidden;
 }
 .stmt-seg {
   display: grid;
@@ -3499,27 +3517,28 @@ html, body {
 .stmt-seg .btn {
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: 33px;
   font-size: 11px;
   font-weight: 700;
   border-radius: 8px;
   justify-content: center;
   padding: 0 6px;
 }
-.stmt-inputs-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  gap: 6px;
+.stmt-inputs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
   margin-bottom: 8px;
 }
-.stmt-inputs-grid input {
+.stmt-inputs-stack input {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  height: 36px;
-  font-size: 12.5px;
-  padding: 0 9px;
-  border-radius: 8px;
+  height: 38px;
+  font-size: 13px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: #ffffff;
 }
 .stmt-entry {
   display: flex;
@@ -3567,6 +3586,11 @@ html, body {
   border-radius: 9px;
   justify-content: center;
   padding: 0 6px;
+}
+@media (max-width: 480px) {
+  .modal-box {
+    padding: 14px !important;
+  }
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -7475,22 +7499,22 @@ function renderCustomersView() {
       </div>
     </div>
 
-    <div class="kpi-grid">
+    <div class="kpi-grid cust-kpi-grid">
       <div class="kpi-card">
-        <span class="kpi-label">Total Outstanding Credit</span>
+        <span class="kpi-label">Outstanding</span>
         <div class="kpi-value" style="color:var(--bad)">${fmtMoney(totalDue)}</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Registered Customers</span>
+        <span class="kpi-label">Customers</span>
         <div class="kpi-value">${db.c.length}</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Payments Collected</span>
+        <span class="kpi-label">Collected</span>
         <div class="kpi-value" style="color:var(--ok)">${fmtMoney(totalCollected)}</div>
       </div>
     </div>
 
-    <div class="panel" style="margin-bottom:14px;padding:12px">
+    <div class="panel" style="margin-bottom:8px;padding:7px 9px">
       <div class="ledger-search-wrap">
         ${ICONS.search}
         <input id="custLedgerSearch" type="search" placeholder="Search customer by name or phone…" value="${esc(custQuery)}">
@@ -7579,9 +7603,9 @@ function openCustomerLedgerModal(custId) {
           <button type="button" class="btn btn-primary btn-sm" data-ledger-mode="Debit">− Payment (Minus)</button>
           <button type="button" class="btn btn-sm" data-ledger-mode="Credit">+ Credit (Udhaar)</button>
         </div>
-        <div class="stmt-inputs-grid">
+        <div class="stmt-inputs-stack">
           <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})">
-          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason…">
+          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason (e.g., Cash paid, Fish credit)…">
         </div>
         <button type="button" class="btn btn-dark btn-sm" style="width:100%;height:34px;border-radius:9px" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
       </div>
