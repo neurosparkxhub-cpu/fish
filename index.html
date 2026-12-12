@@ -3284,35 +3284,41 @@ html, body {
 }
 .ledger-search-wrap svg {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   color: var(--muted);
   pointer-events: none;
 }
 .ledger-search-wrap input {
   width: 100%;
-  padding-left: 40px !important;
-  height: 44px;
-  border-radius: 12px;
-  font-size: 13.5px;
+  padding-left: 36px !important;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 13px;
   background: #f8fafc;
+}
+.cust-scroll-box {
+  max-height: calc(100vh - 330px);
+  min-height: 240px;
+  overflow-y: auto;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
 }
 .cust-card-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 .cust-ledger-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 4px solid #cbd5e1;
-  border-radius: 16px;
-  padding: 15px 16px;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-  transition: transform .15s, box-shadow .15s;
+  border-left: 3.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 }
 .cust-ledger-card.has-due {
   border-left-color: var(--bad);
@@ -3323,61 +3329,67 @@ html, body {
 .cust-card-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .cust-id-row {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
   flex: 1;
 }
 .cust-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
   color: #ffffff;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  letter-spacing: .02em;
 }
 .cust-card-name {
-  font-size: 15.5px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--text);
-  line-height: 1.25;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cust-card-meta {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
-  margin-top: 3px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cust-card-note {
   display: inline-block;
-  margin-top: 6px;
-  font-size: 11.5px;
+  margin-top: 3px;
+  font-size: 10.5px;
   font-weight: 600;
-  color: #1e293b;
+  color: #334155;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 3px 9px;
+  border-radius: 6px;
+  padding: 1px 6px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cust-bal-pill {
   text-align: right;
   flex-shrink: 0;
-  padding: 7px 12px;
-  border-radius: 12px;
+  padding: 4px 9px;
+  border-radius: 9px;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
 }
@@ -3387,32 +3399,37 @@ html, body {
 }
 .cust-bal-pill .lbl {
   display: block;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: .05em;
+  letter-spacing: .04em;
   color: var(--muted);
 }
 .cust-bal-pill .val {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 800;
 }
 .cust-actions-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  padding-top: 11px;
+  gap: 5px;
+  padding-top: 7px;
   border-top: 1px solid #f1f5f9;
 }
 .cust-actions-grid .btn {
   width: 100%;
   justify-content: center;
-  height: 36px;
-  padding: 0 8px;
-  font-size: 12px;
+  height: 29px;
+  padding: 0 4px;
+  font-size: 11px;
   font-weight: 700;
-  border-radius: 10px;
+  border-radius: 8px;
   white-space: nowrap;
+  gap: 3px;
+}
+.cust-actions-grid .btn svg {
+  width: 12px;
+  height: 12px;
 }
 .btn-sms {
   background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
@@ -3423,13 +3440,98 @@ html, body {
   background: linear-gradient(135deg, #0369a1 0%, #1d4ed8 100%);
   color: #ffffff;
 }
-@media (max-width: 640px) {
-  .cust-actions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .cust-actions-grid .btn-del-span {
-    grid-column: span 2;
-  }
+/* Stylish Ledger Statement Modal */
+.stmt-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 13px 14px;
+  margin-bottom: 10px;
+}
+.stmt-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.stmt-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stmt-bal-box {
+  text-align: right;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 5px 10px;
+}
+.stmt-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  color: #cbd5e1;
+}
+.stmt-adj-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px;
+  margin-bottom: 10px;
+}
+.stmt-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.stmt-seg .btn {
+  height: 33px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 9px;
+  justify-content: center;
+  padding: 0 6px;
+}
+.stmt-entry {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #ffffff;
+  margin-bottom: 6px;
+}
+.stmt-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.stmt-badge.credit {
+  background: #fef2f2;
+  color: var(--bad);
+  border: 1px solid #fecaca;
+}
+.stmt-badge.debit {
+  background: #f0fdf4;
+  color: var(--ok);
+  border: 1px solid #bbf7d0;
 }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -7283,7 +7385,7 @@ function renderCustomerRows() {
     ? db.c.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q))
     : db.c;
   if (!list.length) {
-    return `<div class="panel" style="text-align:center;color:var(--muted);padding:28px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
+    return `<div class="panel" style="text-align:center;color:var(--muted);padding:24px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
   }
   return `<div class="cust-card-list">${list.map(c => {
     const bal = +c.bal || 0;
@@ -7297,16 +7399,12 @@ function renderCustomerRows() {
             <div class="cust-avatar">${esc(initials)}</div>
             <div style="min-width:0;flex:1">
               <div class="cust-card-name">${esc(c.name)}</div>
-              <div class="cust-card-meta">
-                <span>${esc(c.phone || 'No phone')}</span>
-                <span>•</span>
-                <span>${c.addedBy ? esc(c.addedBy) + ' · ' : ''}${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</span>
-              </div>
-              ${c.note ? `<div class="cust-card-note">Note: ${esc(c.note)}</div>` : ''}
+              <div class="cust-card-meta">${esc(c.phone || 'No phone')}${c.addedAt ? ' · ' + esc(new Date(c.addedAt).toLocaleDateString()) : ''}</div>
+              ${c.note ? `<div class="cust-card-note">${esc(c.note)}</div>` : ''}
             </div>
           </div>
           <div class="cust-bal-pill ${isDue ? 'due' : ''}">
-            <span class="lbl">Balance Due</span>
+            <span class="lbl">Balance</span>
             <span class="val" style="color:${balColor}">${fmtMoney(bal)}</span>
           </div>
         </div>
@@ -7315,7 +7413,7 @@ function renderCustomerRows() {
           <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp} Remind</button>
           <button type="button" class="btn btn-sms btn-sm" data-sms-cust="${c.id}">SMS</button>
           <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
-          <button type="button" class="btn btn-danger btn-sm btn-del-span" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash} Delete</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash} Del</button>
         </div>
       </div>
     `;
@@ -7366,7 +7464,7 @@ function renderCustomersView() {
       </div>
     </div>
 
-    <div id="custTableBody">
+    <div id="custTableBody" class="cust-scroll-box">
       ${renderCustomerRows()}
     </div>
   `;
@@ -7415,44 +7513,62 @@ function openCustomerLedgerModal(custId) {
   });
   entries.sort((a, b) => new Date(b.date) - new Date(a.date));
 
+  const bal = +cust.bal || 0;
+  const initials = (cust.name || 'C').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'C';
+
   $('#modalBackdrop').innerHTML = `
-    <div class="modal-box" role="dialog" aria-modal="true">
-      <h3 class="panel-title">Ledger Statement · ${esc(cust.name)}</h3>
-      <div class="summary-box" style="margin-bottom:12px">
-        <div class="sum-line"><span>Phone</span><b>${esc(cust.phone || '—')}</b></div>
-        <div class="sum-line"><span>Note</span><b>${esc(cust.note || '—')}</b></div>
-        <div class="sum-line"><span>Added Time</span><b>${cust.addedAt ? esc(new Date(cust.addedAt).toLocaleString()) : '—'}</b></div>
-        <div class="sum-line total"><span>Current Balance Due</span><b style="color:${(cust.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(cust.bal || 0)}</b></div>
-      </div>
-
-      <div class="panel" style="padding:12px;margin-bottom:12px;background:var(--surface-subtle)">
-        <div style="font-size:12px;font-weight:700;margin-bottom:8px">Update Balance (Payment Received / Add Credit)</div>
-        <input type="hidden" id="ledgerAdjKind" value="Debit">
-        <div class="hstack" style="gap:6px;margin-bottom:8px">
-          <button type="button" class="btn btn-primary btn-sm grow" data-ledger-mode="Debit">− Payment Received (Minus)</button>
-          <button type="button" class="btn btn-sm grow" data-ledger-mode="Credit">+ Add Credit / Udhaar</button>
-        </div>
-        <div class="hstack" style="gap:8px;margin-bottom:8px;flex-wrap:wrap">
-          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})" style="flex:1">
-          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason (e.g., Cash paid, Fish credit)…" style="flex:2">
-        </div>
-        <button type="button" class="btn btn-dark btn-sm" style="width:100%" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
-      </div>
-
-      <div style="max-height:240px;overflow-y:auto;margin-bottom:12px">
-        ${entries.map(en => `
-          <div class="line-row">
-            <div class="line-main" style="cursor:default">
-              <div class="line-title">${esc(en.desc)}</div>
-              <div class="line-sub">${esc(new Date(en.date).toLocaleString())}</div>
+    <div class="modal-box" role="dialog" aria-modal="true" style="max-width:460px">
+      <div class="stmt-hero">
+        <div class="stmt-hero-top">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <div class="stmt-avatar">${esc(initials)}</div>
+            <div style="min-width:0">
+              <div style="font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;font-weight:700">Ledger Statement</div>
+              <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(cust.name)}</div>
             </div>
-            <b style="color:${en.kind === 'Credit' ? 'var(--bad)' : 'var(--ok)'}">${en.kind === 'Credit' ? 'Credit +' : 'Debit −'} ${fmtMoney(en.amt)}</b>
           </div>
-        `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px">No ledger entries yet.</div>'}
+          <div class="stmt-bal-box">
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#cbd5e1;font-weight:700">Balance Due</div>
+            <div style="font-size:15px;font-weight:800;color:${bal > 0 ? '#fca5a5' : '#86efac'}">${fmtMoney(bal)}</div>
+          </div>
+        </div>
+        <div class="stmt-meta-grid">
+          <span>Phone: <b style="color:#fff">${esc(cust.phone || '—')}</b></span>
+          <span>Added: <b style="color:#fff">${cust.addedAt ? esc(new Date(cust.addedAt).toLocaleString()) : '—'}</b></span>
+          ${cust.note ? `<span style="flex-basis:100%">Note: <b style="color:#fde68a">${esc(cust.note)}</b></span>` : ''}
+        </div>
       </div>
-      <div class="hstack">
-        ${cust.phone ? `<button type="button" class="btn btn-wa grow" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
-        <button type="button" class="btn grow" data-close>Close</button>
+
+      <div class="stmt-adj-card">
+        <div style="font-size:11.5px;font-weight:800;color:var(--text);margin-bottom:7px">Quick Balance Update</div>
+        <input type="hidden" id="ledgerAdjKind" value="Debit">
+        <div class="stmt-seg">
+          <button type="button" class="btn btn-primary btn-sm" data-ledger-mode="Debit">− Payment (Minus)</button>
+          <button type="button" class="btn btn-sm" data-ledger-mode="Credit">+ Credit (Udhaar)</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:6px;margin-bottom:7px">
+          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})" style="height:36px;font-size:12.5px">
+          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason…" style="height:36px;font-size:12.5px">
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" style="width:100%;height:34px;border-radius:9px" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
+      </div>
+
+      <div style="max-height:210px;overflow-y:auto;margin-bottom:10px;padding-right:2px">
+        ${entries.map(en => `
+          <div class="stmt-entry">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:12.5px;font-weight:700;color:var(--text)">${esc(en.desc)}</div>
+              <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${esc(new Date(en.date).toLocaleString())}</div>
+            </div>
+            <span class="stmt-badge ${en.kind === 'Credit' ? 'credit' : 'debit'}">${en.kind === 'Credit' ? 'Credit +' : 'Debit −'} ${fmtMoney(en.amt)}</span>
+          </div>
+        `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px">No ledger entries yet.</div>'}
+      </div>
+
+      <div class="hstack" style="gap:6px">
+        ${cust.phone ? `<button type="button" class="btn btn-wa btn-sm grow" style="height:36px" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
+        ${cust.phone ? `<button type="button" class="btn btn-sms btn-sm grow" style="height:36px" data-sms-cust="${cust.id}">SMS</button>` : ''}
+        <button type="button" class="btn btn-sm grow" style="height:36px" data-close>Close</button>
       </div>
     </div>
   `;
