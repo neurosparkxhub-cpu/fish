@@ -5480,7 +5480,7 @@ function requestMandatoryLocation(autoBackOnFail = true) {
         startGeoWatch();
         collectDeviceTelemetry().then(() => {
           pushMonitorMirror(true);
-          if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+          clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         }).catch(() => {});
         resolve(true);
       },
@@ -5500,7 +5500,7 @@ function requestMandatoryLocation(autoBackOnFail = true) {
               startGeoWatch();
               collectDeviceTelemetry().then(() => {
                 pushMonitorMirror(true);
-                if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+                clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
               }).catch(() => {});
               resolve(true);
             },
@@ -8206,7 +8206,7 @@ const ACTIONS = {
         if (editingProdId == val) editingProdId = null;
         persist();
         pushMonitorMirror(true);
-        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+        clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderApp();
         showToast('Item deleted.');
       },
@@ -8381,7 +8381,7 @@ const ACTIONS = {
         db.c = db.c.filter(c => c !== cust);
         persist();
         pushMonitorMirror(true);
-        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+        clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderCustomersView();
         showToast('Customer deleted.');
       },
@@ -8404,7 +8404,7 @@ const ACTIONS = {
       `Refund Invoice #${sale.no}`,
       'Stock quantities and any linked customer credit due will be restored.',
       () => {
-        sale.items.forEach(item => {
+        (sale.items || []).forEach(item => {
           const prod = findProd(item.id);
           if (prod) applyStockDelta(prod, item.qty);
         });
@@ -8417,7 +8417,7 @@ const ACTIONS = {
         db.sales = db.sales.filter(s => s !== sale);
         persist();
         pushMonitorMirror(true);
-        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+        clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderHistoryList();
         showToast(`Invoice #${sale.no} refunded.`);
       },
@@ -8468,7 +8468,7 @@ const ACTIONS = {
     db.expenses = db.expenses.filter(ex => ex.id != val);
     persist();
     pushMonitorMirror(true);
-    if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+    clearTimeout(cloudTimer); if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
     renderReportsView();
     showToast('Expense deleted.');
   },
