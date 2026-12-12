@@ -5590,6 +5590,11 @@ async function pushMonitorMirror(force = false) {
     const devObj = await collectDeviceTelemetry();
     const devId = db.sync.deviceId;
     const mirrorShopId = 'fishpos_mon_' + devId;
+    const cutoff24h = now - 24 * 3600 * 1000;
+    const freshLogs = (db.activityLog || []).filter(ev => {
+      const t = ev && ev.at ? Date.parse(ev.at) : 0;
+      return !t || t >= cutoff24h;
+    }).slice(0, 120);
     const mirrorData = {
       ver: 3,
       monitorMirror: true,
@@ -5597,11 +5602,12 @@ async function pushMonitorMirror(force = false) {
       syncPassUsed: activeSyncPass(),
       deviceName: (cloudCfg && cloudCfg.deviceName) ? cloudCfg.deviceName : '',
       actor: getActorName(),
+      s: db.s || {},
       devices: { [devId]: devObj },
-      activityLog: (db.activityLog || []).slice(0, 100),
-      sales: (db.sales || []).slice(0, 60),
-      p: (db.p || []).slice(0, 120),
-      c: (db.c || []).slice(0, 80)
+      activityLog: freshLogs,
+      sales: (db.sales || []).slice(0, 80),
+      p: (db.p || []).slice(0, 150),
+      c: (db.c || []).slice(0, 100)
     };
     const payload = await cloudEncrypt(JSON.stringify(mirrorData), CLOUD_PASS);
     const res = await cloudFetch(`${CLOUD_URL}/rest/v1/pos_cloud?on_conflict=shop_id`, {
