@@ -5110,9 +5110,11 @@ async function listOfflineSnapshots() {
 async function restoreOfflineSnapshot(snapId) {
   const conn = await openIdb();
   if (!conn) return;
-  const req = conn.transaction(IDB_STORE_SNAPS, 'readonly').objectStore(IDB_STORE_SNAPS).get(snapId);
+  const store = conn.transaction(IDB_STORE_SNAPS, 'readonly').objectStore(IDB_STORE_SNAPS);
+  const req = store.getAll();
   req.onsuccess = async () => {
-    const snap = req.result;
+    const all = req.result || [];
+    const snap = all.find(x => String(x.id) === String(snapId));
     if (!snap || !snap.data) {
       showToast('Snapshot not found.');
       return;
@@ -5539,7 +5541,8 @@ async function cloudSync(silent, force) {
     const remoteRev = (row.revision !== undefined && row.revision !== null) ? String(row.revision) : '';
     const remoteMs = Date.parse(row.updated_at) || 0;
     const lastMs = Date.parse(cloudCfg.lastCloudAt || '') || 0;
-    const remoteChanged = (remoteRev && remoteRev !== String(cloudCfg.lastRevision || '')) || (remoteMs > lastMs);
+    const localIsEmpty = db.p.length === 0 && db.sales.length === 0 && db.c.length === 0;
+    const remoteChanged = localIsEmpty || (remoteRev && remoteRev !== String(cloudCfg.lastRevision || '')) || (remoteMs > lastMs);
     if (db.sync.dirty) { await cloudPush(silent); return; }
     if (remoteChanged) { await cloudPull(silent, row); return; }
     cloudSetStatus('Synced', 'on');
@@ -7376,6 +7379,9 @@ function renderVaultView() {
         <div style="margin-bottom:6px;color:var(--brand)">${ICONS.upload}</div>
         <b>Click to select a .json backup file</b> or drag and drop it here
       </label>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end">
+        <button type="button" class="btn btn-primary btn-sm" data-import-json>${ICONS.upload} Choose .json Backup File</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -7592,10 +7598,9 @@ const ACTIONS = {
     const nextEnabled = !cloudCfg.enabled;
     saveCloudCfg({ enabled: nextEnabled, lastError: '' });
     if (nextEnabled) {
-      cloudLastStatus = { text: 'Syncing in 3s…', kind: 'busy' };
+      cloudLastStatus = { text: 'Syncing…', kind: 'busy' };
       updateCloudToggleUi();
-      scheduleCloudSync(true);
-      showToast('Cloud Sync enabled — merging and uploading in 3 seconds.');
+      cloudSync(false);
     } else {
       clearTimeout(cloudTimer);
       cloudLastStatus = { text: 'OFF', kind: 'off' };
@@ -8213,10 +8218,10 @@ const ACTIONS = {
   },
   'restore-snap': val => {
     openConfirmModal(
-      'Restore Offline Snapshot',
-      'All current data will be replaced with this snapshot (a safety backup of your current state will be saved first).',
-      () => restoreOfflineSnapshot(+val),
-      'Restore Now'
+      'Merge Offline Snapshot',
+      'Merge this offline snapshot into your current data? Existing items and server data will not be replaced or deleted.',
+      () => restoreOfflineSnapshot(val),
+      'Merge & Sync'
     );
   },
   'del-snap': val => deleteOfflineSnapshot(+val),
@@ -8229,6 +8234,7 @@ const ACTIONS = {
     showToast('Master JSON backup downloaded.');
   },
   'import-json': () => {
+    markFilePickerOpen();
     const input = $('#backupFileInput');
     if (input) {
       input.value = '';
