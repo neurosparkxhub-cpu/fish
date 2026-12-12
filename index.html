@@ -5679,47 +5679,37 @@ function renderApp() {
 function openActivityModal() {
   activityModalOpen = true;
   const seenAt = getNotifSeenAt();
-  const all48h = getRecentNotifications(48);
-  const unreadList = all48h.filter(ev => ev.device !== db.sync.deviceId && (Date.parse(ev.at) || 0) > seenAt);
-  const otherList = all48h.filter(ev => ev.device !== db.sync.deviceId);
-  const logs = activityFilter === 'unread' ? unreadList : (activityFilter === 'other' ? otherList : all48h);
+  const logs = getRecentNotifications(48);
+  const unreadCount = logs.filter(ev => ev.device !== db.sync.deviceId && (Date.parse(ev.at) || 0) > seenAt).length;
 
   $('#modalBackdrop').innerHTML = `
-    <div class="modal-box" style="max-width:580px" role="dialog" aria-modal="true">
-      <div class="hstack" style="justify-content:space-between;margin-bottom:6px">
-        <h3 class="panel-title" style="margin:0">Live Notifications · Last 48 Hours (${all48h.length})</h3>
-        ${unreadList.length > 0 ? `<button type="button" class="btn btn-primary btn-sm" data-mark-notifs-read>Mark All Read (${unreadList.length})</button>` : ''}
+    <div class="modal-box" style="max-width:540px" role="dialog" aria-modal="true">
+      <div class="hstack" style="justify-content:space-between;margin-bottom:12px">
+        <h3 class="panel-title" style="margin:0">Notifications ${unreadCount > 0 ? `<span class="notif-badge" style="margin-left:6px">${unreadCount}</span>` : ''}</h3>
+        ${unreadCount > 0 ? `<button type="button" class="btn btn-sm" data-mark-notifs-read>Mark Read</button>` : ''}
       </div>
-      <p class="page-sub" style="margin:0 0 10px">Live feed of every sale, item, stock update, and change across devices for the last 48 hours.</p>
-      <div class="subtabs" style="margin-bottom:10px">
-        <button type="button" class="subtab-btn ${activityFilter === 'all' ? 'active' : ''}" data-notif-filter="all">All 48h (${all48h.length})</button>
-        <button type="button" class="subtab-btn ${activityFilter === 'other' ? 'active' : ''}" data-notif-filter="other">Other Devices (${otherList.length})</button>
-        <button type="button" class="subtab-btn ${activityFilter === 'unread' ? 'active' : ''}" data-notif-filter="unread">New / Unread (${unreadList.length})</button>
-      </div>
-      <div style="max-height:360px;overflow-y:auto;margin-bottom:12px">
+      <div style="max-height:380px;overflow-y:auto;margin-bottom:14px">
         ${logs.map(ev => {
           const isMe = ev.device === db.sync.deviceId;
           const isNew = !isMe && (Date.parse(ev.at) || 0) > seenAt;
           return `
             <div class="line-row ${isNew ? 'notif-row-new' : ''}" style="align-items:flex-start">
               <div class="line-main" style="cursor:default">
-                <div class="line-title">
-                  <span class="act-badge ${esc(ev.kind || 'upd')}">${esc(ev.action)}</span>
-                  <b style="margin-left:6px">${esc(ev.actor || 'User')}</b>
-                  ${isMe ? '<small style="color:var(--muted)">(This Device)</small>' : '<small style="color:var(--ok);font-weight:700">(Other Device)</small>'}
-                  ${isNew ? '<span class="notif-new-tag">NEW</span>' : ''}
+                <div class="hstack" style="justify-content:space-between;gap:8px;margin-bottom:2px">
+                  <div>
+                    <span class="act-badge ${esc(ev.kind || 'upd')}">${esc(ev.action)}</span>
+                    <b style="margin-left:6px;font-size:13px">${esc(ev.actor || 'User')}</b>
+                    ${isNew ? '<span class="notif-new-tag">NEW</span>' : ''}
+                  </div>
+                  <small style="color:var(--muted);font-size:11px;flex-shrink:0">${esc(new Date(ev.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</small>
                 </div>
-                <div class="line-sub" style="color:var(--ink-secondary);margin-top:3px">${esc(ev.detail)}</div>
-                <div class="line-sub">${esc(new Date(ev.at).toLocaleString())}</div>
+                <div class="line-sub" style="color:var(--ink-secondary);margin-top:2px">${esc(ev.detail)}</div>
               </div>
             </div>
           `;
-        }).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No notifications in the last 48 hours.</div>'}
+        }).join('') || '<div style="text-align:center;color:var(--muted);padding:24px">No recent notifications.</div>'}
       </div>
-      <div class="hstack">
-        ${cloudConfigured() ? `<button type="button" class="btn btn-primary grow" data-cloud-sync-now>Refresh Live Sync</button>` : ''}
-        <button type="button" class="btn grow" data-close>Close</button>
-      </div>
+      <button type="button" class="btn btn-dark" style="width:100%" data-close>Close</button>
     </div>
   `;
   $('#modalBackdrop').style.display = 'flex';
@@ -8224,9 +8214,10 @@ const ACTIONS = {
           <label for="resetPassInput">Enter Password</label>
           <input id="resetPassInput" type="password" inputmode="numeric" placeholder="Enter Password" autocomplete="off">
         </div>
-        <div class="hstack" style="margin-top:14px">
+        <div id="resetErrBox" style="min-height:18px;font-size:12px;font-weight:700;color:var(--bad);margin-top:4px"></div>
+        <div class="hstack" style="margin-top:10px">
           <button type="button" class="btn grow" data-close>Cancel</button>
-          <button type="submit" class="btn btn-danger grow">Verify &amp; Reset Everything</button>
+          <button type="button" id="btnExecFactoryReset" class="btn btn-danger grow">Verify &amp; Reset Everything</button>
         </div>
       </form>
     `;
@@ -8234,57 +8225,70 @@ const ACTIONS = {
     openFormModal.handler = null;
     openConfirmModal.handler = null;
 
+    const executeFactoryReset = () => {
+      const inp = $('#resetPassInput');
+      const errBox = $('#resetErrBox');
+      const entered = String(inp ? inp.value : '').replace(/[:\s]/g, '');
+      if (!entered) {
+        if (errBox) errBox.textContent = 'Please enter password.';
+        showToast('Please enter password.');
+        return;
+      }
+      if (!isValid12HrTimePass(entered)) {
+        if (errBox) errBox.textContent = 'Incorrect password.';
+        showToast('Incorrect password.');
+        return;
+      }
+      if (errBox) errBox.textContent = '';
+
+      try { createOfflineSnapshot('Pre-Reset Safety Backup').catch(() => {}); } catch (_) {}
+
+      const resetTombstones = Object.assign({}, db.tombstones || {});
+      const nowTs = Date.now();
+      ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'].forEach(col => {
+        (db[col] || []).forEach(item => {
+          if (item && item.id !== undefined && item.id !== null) {
+            resetTombstones[`${col}:${item.id}`] = nowTs;
+          }
+        });
+      });
+
+      db = defaultState();
+      db.s.shop = 'Hamza Fish House';
+      db.s.updatedAt = nowTs;
+      db.tombstones = resetTombstones;
+
+      checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
+      editingProdId = null;
+      searchQuery = '';
+      selectedCat = '';
+      stockSearch = '';
+      histQuery = '';
+      lastReceipt = null;
+      billDrawerOpen = false;
+      activeTab = 'sell';
+
+      if (cloudCfg.enabled) {
+        saveCloudCfg({ enabled: false, lastCloudAt: '', lastRevision: '' });
+      }
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      } catch (_) {}
+      persist();
+      flushMirrors();
+      closeModal();
+      renderApp();
+      showToast('Factory reset complete. All data cleared.');
+    };
+
     const form = $('#factoryResetForm');
+    const btn = $('#btnExecFactoryReset');
+    if (btn) btn.onclick = executeFactoryReset;
     if (form) {
       form.onsubmit = e => {
         e.preventDefault();
-        const inp = $('#resetPassInput');
-        const entered = String(inp ? inp.value : '').replace(/[:\s]/g, '');
-        if (!entered) {
-          showToast('Please enter password.');
-          return;
-        }
-        if (!isValid12HrTimePass(entered)) {
-          showToast('Incorrect password.');
-          return;
-        }
-
-        createOfflineSnapshot('Pre-Reset Safety Backup').catch(() => {});
-
-        const resetTombstones = Object.assign({}, db.tombstones || {});
-        const nowTs = Date.now();
-        ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'].forEach(col => {
-          (db[col] || []).forEach(item => {
-            if (item && item.id !== undefined && item.id !== null) {
-              resetTombstones[`${col}:${item.id}`] = nowTs;
-            }
-          });
-        });
-
-        db = defaultState();
-        db.s.shop = 'Hamza Fish House';
-        db.s.updatedAt = nowTs;
-        db.tombstones = resetTombstones;
-
-        checkoutUi = { disc: '', dt: 'amt', pay: 'Cash', paid: '', cid: '' };
-        editingProdId = null;
-        searchQuery = '';
-        selectedCat = '';
-        stockSearch = '';
-        histQuery = '';
-        lastReceipt = null;
-        billDrawerOpen = false;
-        activeTab = 'sell';
-
-        if (cloudCfg.enabled) {
-          saveCloudCfg({ enabled: false, lastCloudAt: '', lastRevision: '' });
-        }
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (_) {}
-        persist();
-        flushMirrors();
-        closeModal();
-        renderApp();
-        showToast('Factory reset complete. All data cleared.');
+        executeFactoryReset();
       };
     }
   }
