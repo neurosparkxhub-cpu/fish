@@ -3260,6 +3260,23 @@ html, body {
   }
 }
 
+.cust-picker-wrap{position:relative}
+.cust-drop{
+  position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;
+  max-height:220px;overflow-y:auto;
+  background:var(--surface,#fff);border:1px solid var(--line,#cbd5e1);
+  border-radius:12px;box-shadow:0 14px 32px rgba(15,23,42,.18);
+  display:none;
+}
+.cust-drop.open{display:block}
+.cust-opt{
+  width:100%;text-align:left;border:none;background:transparent;
+  padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:13px;color:var(--ink,#0f172a);border-bottom:1px solid rgba(148,163,184,.15);
+}
+.cust-opt:last-child{border-bottom:none}
+.cust-opt:hover,.cust-opt.active{background:rgba(37,99,235,.08)}
+.cust-opt small{color:var(--muted,#64748b);font-size:11px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -4779,7 +4796,7 @@ function openRangeReportModal(fromStr, toStr) {
               <tbody>
                 ${rep.customerRows.map(c => `
                   <tr>
-                    <td><b>${esc(c.name)}</b></td>
+                    <td><b>${esc(c.name)}</b>${c.note ? `<div style="font-size:11px;color:var(--muted)">${esc(c.note)}</div>` : ''}</td>
                     <td>${c.invoices}</td>
                     <td>${fmtMoney(c.bought)}</td>
                     <td>${fmtMoney(c.paidAtSale)}</td>
@@ -6291,14 +6308,11 @@ function renderBillSheet() {
         <label for="billCust" style="margin:0;font-size:11.5px;font-weight:600;color:var(--ink-secondary)">Customer / Credit Account</label>
         <button type="button" class="cash-chip" style="padding:2px 7px" data-quick-cust>+ New</button>
       </div>
-      <select id="billCust">
-        <option value="">Walk-in Customer</option>
-        ${db.c.map(c => `
-          <option value="${c.id}" ${String(checkoutUi.cid) === String(c.id) ? 'selected' : ''}>
-            ${esc(c.name)}${c.phone ? ' (' + esc(c.phone) + ')' : ''}${c.bal > 0 ? ' · Due ' + fmtMoney(c.bal) : ''}
-          </option>
-        `).join('')}
-      </select>
+      <div class="cust-picker-wrap">
+        <input type="hidden" id="billCust" value="${esc(checkoutUi.cid)}">
+        <input id="billCustSearch" type="text" autocomplete="off" placeholder="Search customer name…" value="${esc((() => { const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid)); return sc ? sc.name : 'Walk-in Customer'; })())}">
+        <div class="cust-drop" id="billCustDrop"></div>
+      </div>
     </div>
 
     <div class="hstack">
@@ -7159,7 +7173,7 @@ function renderCustomersView() {
           <tbody>
             ${db.c.map(c => `
               <tr>
-                <td><b>${esc(c.name)}</b></td>
+                <td><b>${esc(c.name)}</b>${c.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.note)}</div>` : ''}</td>
                 <td>${esc(c.phone || '—')}</td>
                 <td style="font-weight:700;color:${(c.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(c.bal || 0)}</td>
                 <td>
@@ -7185,26 +7199,44 @@ function renderCustomersView() {
 function openCustomerLedgerModal(custId) {
   const cust = db.c.find(c => c.id == custId);
   if (!cust) return;
-  const entries = [
-    ...db.sales.filter(s => s.cid === cust.id && s.due > 0).map(s => ({
-      date: s.date,
-      desc: `Invoice #${s.no} (Credit Due)`,
-      amt: s.due,
-      type: 'debit'
-    })),
-    ...db.custPayments.filter(p => p.cid === cust.id).map(p => ({
+  const entries = [];
+  db.sales.filter(s => String(s.cid) === String(cust.id)).forEach(s => {
+    const due = +s.due || 0;
+    const paid = (s.paid !== undefined && s.paid !== null) ? +s.paid : (due > 0 ? 0 : (+s.total || 0));
+    if (due > 0) {
+      entries.push({
+        date: s.date,
+        desc: `Credit · Invoice #${s.no}`,
+        amt: due,
+        kind: 'Credit'
+      });
+    }
+    if (paid > 0 || (due === 0 && (+s.total || 0) > 0)) {
+      entries.push({
+        date: s.date,
+        desc: `Debit · Invoice #${s.no} (${s.pay || 'Cash'})`,
+        amt: paid > 0 ? paid : (+s.total || 0),
+        kind: 'Debit'
+      });
+    }
+  });
+  db.custPayments.filter(p => String(p.cid) === String(cust.id)).forEach(p => {
+    entries.push({
       date: p.date,
-      desc: `Payment (${p.method})${p.note ? ' · ' + p.note : ''}`,
-      amt: p.amt,
-      type: 'credit'
-    }))
-  ].sort((a, b) => new Date(b.date) - new Date(a.date));
+      desc: `Debit · Payment (${p.method || 'Cash'})${p.note ? ' · ' + p.note : ''}`,
+      amt: +p.amt || 0,
+      kind: 'Debit'
+    });
+  });
+  entries.sort((a, b) => new Date(b.date) - new Date(a.date));
 
   $('#modalBackdrop').innerHTML = `
     <div class="modal-box" role="dialog" aria-modal="true">
       <h3 class="panel-title">Ledger Statement · ${esc(cust.name)}</h3>
       <div class="summary-box" style="margin-bottom:12px">
         <div class="sum-line"><span>Phone</span><b>${esc(cust.phone || '—')}</b></div>
+        ${cust.note ? `<div class="sum-line"><span>Note</span><b>${esc(cust.note)}</b></div>` : ''}
+        <div class="sum-line"><span>Added Time</span><b>${cust.addedAt ? esc(new Date(cust.addedAt).toLocaleString()) : '—'}</b></div>
         <div class="sum-line total"><span>Current Balance Due</span><b style="color:${(cust.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(cust.bal || 0)}</b></div>
       </div>
       <div style="max-height:260px;overflow-y:auto;margin-bottom:12px">
@@ -7214,9 +7246,9 @@ function openCustomerLedgerModal(custId) {
               <div class="line-title">${esc(en.desc)}</div>
               <div class="line-sub">${esc(new Date(en.date).toLocaleString())}</div>
             </div>
-            <b style="color:${en.type === 'debit' ? 'var(--bad)' : 'var(--ok)'}">${en.type === 'debit' ? '+' : '−'} ${fmtMoney(en.amt)}</b>
+            <b style="color:${en.kind === 'Credit' ? 'var(--bad)' : 'var(--ok)'}">${en.kind === 'Credit' ? 'Credit +' : 'Debit −'} ${fmtMoney(en.amt)}</b>
           </div>
-        `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px">No credit or payment history yet.</div>'}
+        `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px">No ledger entries yet.</div>'}
       </div>
       <div class="hstack">
         ${cust.phone ? `<button type="button" class="btn btn-wa grow" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
@@ -8132,6 +8164,7 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp', 'tel', ''],
+        ['note', 'Note (Details)', 'text', ''],
         ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()]
       ],
       vals => {
@@ -8141,7 +8174,7 @@ const ACTIONS = {
         }
         const actor = (vals.addedBy || '').trim() || getActorName();
         setLastActor(actor);
-        const newCust = stampRecord({ id: makeUniqueId(), name: vals.name, phone: vals.phone || '', bal: 0, baseBal: 0, ops: {}, addedBy: actor, addedAt: new Date().toISOString() });
+        const newCust = stampRecord({ id: makeUniqueId(), name: vals.name, phone: vals.phone || '', note: (vals.note || '').trim(), bal: 0, baseBal: 0, ops: {}, addedBy: actor, addedAt: new Date().toISOString() });
         db.c.push(newCust);
         logActivity('add', 'Customer Added', `${newCust.name}`);
         checkoutUi.cid = String(newCust.id);
@@ -8354,6 +8387,7 @@ const ACTIONS = {
       [
         ['name', 'Customer Name', 'text', ''],
         ['phone', 'Phone / WhatsApp Number', 'tel', ''],
+        ['note', 'Note (Details)', 'text', ''],
         ['addedBy', 'Added By (Device Name)', 'readonly', getActorName()]
       ],
       vals => {
@@ -8367,6 +8401,7 @@ const ACTIONS = {
           id: makeUniqueId(),
           name: vals.name,
           phone: vals.phone || '',
+          note: (vals.note || '').trim(),
           bal: 0,
           baseBal: 0,
           ops: {},
@@ -8853,6 +8888,8 @@ document.addEventListener('input', e => {
     updateSummary();
   } else if (id === 'billCust') {
     checkoutUi.cid = val;
+  } else if (id === 'billCustSearch') {
+    renderBillCustDrop(val);
   } else if (id === 'histSearch') {
     histQuery = val;
     renderHistoryList();
@@ -8868,6 +8905,69 @@ document.addEventListener('input', e => {
     draftCloudSyncPass = val;
   }
 });
+
+function renderBillCustDrop(queryStr) {
+  const drop = document.getElementById('billCustDrop');
+  if (!drop) return;
+  const q = String(queryStr || '').trim().toLowerCase();
+  const matches = q
+    ? db.c.filter(c => String(c.name || '').trim().toLowerCase().startsWith(q))
+    : db.c;
+  const rows = [
+    `<button type="button" class="cust-opt" data-pick-cust=""><span>Walk-in Customer</span><small>Default</small></button>`,
+    ...matches.slice(0, 30).map(c => `
+      <button type="button" class="cust-opt" data-pick-cust="${c.id}">
+        <span><b>${esc(c.name)}</b>${c.phone ? ' <small>(' + esc(c.phone) + ')</small>' : ''}</span>
+        <small style="color:${(c.bal || 0) > 0 ? '#dc2626' : '#16a34a'};font-weight:700">${c.bal > 0 ? 'Due ' + fmtMoney(c.bal) : 'Clear'}</small>
+      </button>
+    `)
+  ];
+  if (q && matches.length === 0) {
+    rows.push(`<div style="padding:10px 12px;font-size:12px;color:var(--muted)">No customer starting with "${esc(queryStr)}"</div>`);
+  }
+  drop.innerHTML = rows.join('');
+  drop.classList.add('open');
+}
+
+document.addEventListener('focusin', e => {
+  if (e.target && e.target.id === 'billCustSearch') {
+    e.target.value = '';
+    renderBillCustDrop('');
+  }
+});
+
+document.addEventListener('focusout', e => {
+  if (e.target && e.target.id === 'billCustSearch') {
+    setTimeout(() => {
+      const drop = document.getElementById('billCustDrop');
+      if (drop) drop.classList.remove('open');
+      const inp = document.getElementById('billCustSearch');
+      if (inp && document.activeElement !== inp) {
+        const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid));
+        inp.value = sc ? sc.name : 'Walk-in Customer';
+      }
+    }, 180);
+  }
+});
+
+document.addEventListener('mousedown', e => {
+  const opt = e.target.closest('[data-pick-cust]');
+  if (!opt) return;
+  e.preventDefault();
+  const cid = opt.dataset.pickCust || '';
+  checkoutUi.cid = cid;
+  const hid = document.getElementById('billCust');
+  if (hid) hid.value = cid;
+  const inp = document.getElementById('billCustSearch');
+  const sc = db.c.find(x => String(x.id) === String(cid));
+  if (inp) {
+    inp.value = sc ? sc.name : 'Walk-in Customer';
+    inp.blur();
+  }
+  const drop = document.getElementById('billCustDrop');
+  if (drop) drop.classList.remove('open');
+});
+
 
 document.addEventListener('change', e => {
   const target = e.target;
