@@ -1276,7 +1276,10 @@ td input.inline-rate {
   left: 50%;
   bottom: 24px;
   z-index: 80;
-  transform: translate(-50%, 130px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 160px);
   background: var(--nav-bg);
   color: #ffffff;
   padding: 10px 18px;
@@ -1284,12 +1287,17 @@ td input.inline-rate {
   font-size: 12.5px;
   font-weight: 600;
   box-shadow: var(--shadow-lg);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
   max-width: 92vw;
   text-align: center;
 }
 
-#toastBar.show { transform: translate(-50%, 0); }
+#toastBar.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
 
 /* Mobile Floating Bill Bar & Drawer Controls */
 .mobile-bill-bar { display: none; }
@@ -5571,10 +5579,14 @@ setInterval(() => {
 
 function showToast(msg, duration = 2000) {
   const bar = $('#toastBar');
+  if (!bar) return;
   bar.textContent = msg;
   bar.classList.add('show');
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => bar.classList.remove('show'), duration);
+  const ms = Math.min(2000, Math.max(400, Number(duration) || 2000));
+  showToast.timer = setTimeout(() => {
+    bar.classList.remove('show');
+  }, ms);
 }
 
 function setBillDrawer(open) {
