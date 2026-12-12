@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a1626">
+<meta name="theme-color" content="#090d16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Fish POS — fast, offline-first point of sale for seafood and fish markets. Billing, inventory, credit ledger, analytics and backups.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b5b66'/%3E%3Cpath d='M14 32c5-8 13-13 22-13 9 0 15 6 17 13-2 7-8 13-17 13-9 0-17-5-22-13Z' fill='none' stroke='%23f7e7bf' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='43' cy='28' r='2.4' fill='%23f7e7bf'/%3E%3C/svg%3E">
 <title>Fish POS — Seafood & Fish Market Enterprise</title>
@@ -2846,6 +2849,174 @@ body.locked-screen .mobile-bill-bar{display:none!important}
   .modal-box .hstack{gap:10px!important}
 }
 
+
+/* === CLASSIC ANDROID & DESKTOP APP-SHELL (NO BODY SCROLL, STYLISH SCROLL BOXES) === */
+html, body {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: manipulation;
+}
+
+.app-shell {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+}
+
+.workspace {
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.workspace-inner {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 22px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* POS Terminal: Lock outer page, scroll ONLY inside the stylish catalog box */
+.pos-layout {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  align-items: stretch !important;
+}
+
+.pos-catalog {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: rgba(255, 255, 255, .86) !important;
+  backdrop-filter: blur(18px) saturate(1.5) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.5) !important;
+  border: 1px solid #dce3ee !important;
+  border-top: 3px solid #1e3a8a !important;
+  border-radius: 16px !important;
+  padding: 14px 16px !important;
+  box-shadow: 0 10px 30px -8px rgba(15, 23, 42, .08) !important;
+}
+
+.catalog-scroll-area {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 4px 12px 2px;
+  margin-top: 4px;
+}
+
+.pos-catalog .product-grid {
+  margin-top: 0 !important;
+}
+
+.bill-sidebar {
+  position: static !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-top: 3px solid #1e3a8a !important;
+}
+
+.bill-drawer-sheet {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bill-lines {
+  flex: 1 1 auto !important;
+  min-height: 80px !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+}
+
+/* Classic Stylish Scrollable Containers on All Other Pages */
+.workspace-inner > .panel {
+  flex: 0 0 auto;
+}
+.workspace-inner > .panel:last-child {
+  margin-bottom: 6px;
+}
+
+/* Mobile & Android App Viewport Adjustments */
+@media (max-width: 780px) {
+  html, body {
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  .app-shell {
+    height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  .workspace {
+    height: calc(100dvh - 62px - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100dvh - 62px - env(safe-area-inset-bottom)) !important;
+    overflow: hidden !important;
+  }
+  .workspace-inner {
+    padding: 10px 10px 16px !important;
+  }
+  .pos-catalog {
+    padding: 11px 11px 8px !important;
+    border-radius: 14px !important;
+  }
+  .catalog-scroll-area {
+    padding-bottom: 68px !important;
+  }
+  .bill-sidebar {
+    display: none !important;
+    position: fixed !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+  }
+  .bill-sidebar.drawer-open {
+    display: flex !important;
+  }
+  .bill-drawer-sheet {
+    height: auto !important;
+    max-height: 88dvh !important;
+  }
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+  .search-field input {
+    height: 44px !important;
+    font-size: 15px !important;
+  }
+  .mobile-bill-bar.visible {
+    bottom: calc(68px + env(safe-area-inset-bottom)) !important;
+    padding: 11px 15px !important;
+  }
+}
+
+@media print {
+  html, body, .app-shell, .workspace, .workspace-inner {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -2860,20 +3031,16 @@ body.locked-screen .mobile-bill-bar{display:none!important}
 </div>
 
 <button type="button" class="mobile-bill-bar" id="mobileBillBar" data-open-drawer></button>
-<div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginShopTitle">
+<div id="loginGate" role="dialog" aria-modal="true" aria-label="Login">
   <form class="login-card" id="loginForm" autocomplete="off">
     <div class="login-logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.46-3.44 6-7 6-3.56 0-7.56-2.54-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 0 1 0-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
     </div>
-    <h1 class="login-title" id="loginShopTitle">Hamza Fish House</h1>
-    <p class="login-sub">Fish POS · 12-Hour Security Session</p>
-    <div class="login-field">
-      <label for="loginPassInput">Passcode (12-Hour Local Time · HHMM)</label>
-      <input id="loginPassInput" type="password" inputmode="numeric" placeholder="Enter 12-hour time passcode" autocomplete="off">
+    <div class="login-field" style="margin-top:6px">
+      <input id="loginPassInput" type="password" inputmode="numeric" placeholder="Enter Password" autocomplete="off" aria-label="Enter Password">
     </div>
     <div class="login-err" id="loginErr"></div>
-    <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:14px">Unlock POS Terminal</button>
-    <div class="login-foot">Session stays active for 12 hours before re-verification.</div>
+    <button type="submit" class="btn btn-primary" style="width:100%;height:44px;font-size:14px">Login</button>
   </form>
 </div>
 <div id="modalBackdrop"></div>
@@ -2911,6 +3078,7 @@ const ICONS = {
   download: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
   upload: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
   share: '<svg class="ico" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>',
+  whatsapp: '<svg class="ico" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.26 1.64 2.04 1.13 1 2.08 1.31 2.38 1.46.3.15.47.12.65-.08.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.34.08.12.08.7-.16 1.38z"/></svg>',
   pause: '<svg class="ico" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
   file: '<svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
   sheet: '<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>',
@@ -4914,7 +5082,7 @@ function renderSellView() {
             <button type="button" class="cat-pill ${selectedCat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>
           `).join('')}
         </div>
-        <div class="product-grid" id="productGrid"></div>
+        <div class="catalog-scroll-area"><div class="product-grid" id="productGrid"></div></div>
       </section>
       <aside class="bill-sidebar ${billDrawerOpen ? 'drawer-open' : ''}" id="billSidebar">
         <div class="bill-drawer-sheet" id="billSheet"></div>
@@ -5364,7 +5532,7 @@ function openReceiptModal(sale) {
       </div>
 
       <div class="hstack no-print" style="margin-bottom:8px">
-        <button type="button" class="btn btn-wa grow" data-wa-share>${ICONS.share} WhatsApp</button>
+        <button type="button" class="btn btn-wa grow" data-wa-share>${ICONS.whatsapp} WhatsApp</button>
         <button type="button" class="btn btn-pdf" data-save-pdf>${ICONS.file} PDF</button>
         <button type="button" class="btn" data-save-png>${ICONS.download} PNG</button>
       </div>
@@ -5467,68 +5635,79 @@ function renderOfflineCanvasReceipt(sale) {
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
 }
 
+function buildWhatsAppReceiptText(sale) {
+  const lines = [
+    `*${db.s.shop || 'Hamza Fish House'}*`,
+    db.s.addr ? db.s.addr : '',
+    db.s.phone ? `Tel: ${db.s.phone}` : '',
+    `--------------------------------`,
+    `*Invoice #${sale.no}*`,
+    `Date: ${new Date(sale.date).toLocaleString()}`,
+    `Customer: ${sale.cust}`,
+    `--------------------------------`
+  ].filter(Boolean);
+
+  (sale.items || []).forEach(it => {
+    const prep = it.prep && it.prep !== 'Whole' ? ` [${it.prep}]` : '';
+    lines.push(`• *${it.name}*${prep}`);
+    lines.push(`  ${fmtQty(it.unit, it.qty)} × ${fmtMoney(it.price)} = *${fmtMoney(it.amt)}*`);
+    if (it.note) lines.push(`  Note: ${it.note}`);
+  });
+
+  lines.push(`--------------------------------`);
+  lines.push(`Subtotal: ${fmtMoney(sale.sub)}`);
+  if (sale.disc) lines.push(`Discount: - ${fmtMoney(sale.disc)}`);
+  if (sale.tax) lines.push(`Tax: ${fmtMoney(sale.tax)}`);
+  lines.push(`*GRAND TOTAL: ${fmtMoney(sale.total)}*`);
+  lines.push(`Paid (${sale.pay}): ${fmtMoney(sale.paid)}`);
+  if (sale.due > 0) lines.push(`*Balance Due: ${fmtMoney(sale.due)}*`);
+  if (sale.change > 0) lines.push(`Change: ${fmtMoney(sale.change)}`);
+  if (db.s.foot) {
+    lines.push(`--------------------------------`);
+    lines.push(db.s.foot);
+  }
+  return lines.join('\n');
+}
+
 function openWhatsAppChat(rawPhone, message) {
   const digits = normalizePhone(rawPhone);
   const encoded = encodeURIComponent(message);
   const url = digits
-    ? `https://api.whatsapp.com/send?phone=${digits}&text=${encoded}`
-    : `https://api.whatsapp.com/send?text=${encoded}`;
-  const a = document.createElement('a');
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+    ? `https://wa.me/${digits}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+  const win = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!win) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
 }
 
 async function shareReceiptOnWhatsApp() {
   if (!lastReceipt) return;
   const sale = lastReceipt;
   const phoneVal = $('#waPhoneInput') ? $('#waPhoneInput').value.trim() : '';
-  const caption = `${db.s.shop} — Invoice #${sale.no} | Total: ${fmtMoney(sale.total)} | Paid: ${fmtMoney(sale.paid)}${sale.due > 0 ? ` | Due: ${fmtMoney(sale.due)}` : ''}`;
-
-  const blob = await renderOfflineCanvasReceipt(sale);
-
-  if (blob) {
-    const file = new File([blob], `Invoice-${sale.no}.png`, { type: 'image/png' });
-
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: `${db.s.shop} — Invoice #${sale.no}`,
-          text: caption
-        });
-        showToast('Receipt image shared.');
-        return;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-      }
-    }
-
-    let copiedToClipboard = false;
-    try {
-      if (navigator.clipboard && typeof ClipboardItem !== 'undefined') {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        copiedToClipboard = true;
-      }
-    } catch (_) {}
-
-    if (!copiedToClipboard) {
-      downloadFile(`Invoice-${sale.no}.png`, blob, 'image/png');
-    }
-
-    openWhatsAppChat(phoneVal, caption);
-    showToast(
-      copiedToClipboard
-        ? 'Image copied & WhatsApp opened. Paste in chat.'
-        : 'Image downloaded & WhatsApp opened. Attach PNG in chat.',
-      4500
-    );
-  } else {
-    openWhatsAppChat(phoneVal, caption);
+  const digits = normalizePhone(phoneVal);
+  if (!digits) {
+    showToast('Please enter a valid WhatsApp phone number.');
+    if ($('#waPhoneInput')) $('#waPhoneInput').focus();
+    return;
   }
+
+  const fullText = buildWhatsAppReceiptText(sale);
+  try {
+    const blob = await renderOfflineCanvasReceipt(sale);
+    if (blob && navigator.clipboard && typeof ClipboardItem !== 'undefined') {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).catch(() => {});
+    }
+  } catch (_) {}
+
+  openWhatsAppChat(digits, fullText);
+  showToast(`Opening WhatsApp chat for +${digits} with full receipt.`);
 }
 
 async function saveReceiptPng() {
@@ -5943,7 +6122,7 @@ function openCustomerLedgerModal(custId) {
         `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px">No credit or payment history yet.</div>'}
       </div>
       <div class="hstack">
-        ${cust.phone ? `<button type="button" class="btn btn-wa grow" data-wa-cust="${cust.id}">${ICONS.share} WhatsApp</button>` : ''}
+        ${cust.phone ? `<button type="button" class="btn btn-wa grow" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
         <button type="button" class="btn grow" data-close>Close</button>
       </div>
     </div>
@@ -6670,8 +6849,9 @@ const ACTIONS = {
   tab: val => {
     activeTab = val;
     billDrawerOpen = false;
-    window.scrollTo(0, 0);
     renderApp();
+    const vr = $('#viewRoot');
+    if (vr) vr.scrollTop = 0;
   },
   'stock-tab': val => {
     stockSubTab = val;
@@ -7572,7 +7752,7 @@ if (loginFormEl) {
     const err = $('#loginErr');
     const val = inp ? inp.value : '';
     if (!isValid12HrTimePass(val)) {
-      if (err) err.textContent = 'Invalid passcode. Enter current 12-hour local time (HHMM).';
+      if (err) err.textContent = 'Incorrect password.';
       if (inp) { inp.focus(); inp.select(); }
       return;
     }
