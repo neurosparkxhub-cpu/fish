@@ -4659,6 +4659,370 @@ function downloadFullBusinessPdf() {
   showToast('Professional Full System PDF Report downloaded.');
 }
 
+function downloadCustomerStatementsPdf() {
+  const safeTxt = str => String(str ?? '')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2022\u00B7]/g, '|')
+    .replace(/\u2192/g, '->')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const pdfEsc = str => safeTxt(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+
+  const charWidth = ch => {
+    if ("ilI.,:;!|'` ".includes(ch)) return 0.28;
+    if ('fjrt()-[]/'.includes(ch)) return 0.34;
+    if ('mwMW@#%&'.includes(ch)) return 0.84;
+    if (ch >= 'A' && ch <= 'Z') return 0.67;
+    if (ch >= '0' && ch <= '9') return 0.56;
+    return 0.52;
+  };
+  const textWidth = (str, size, bold = false) => {
+    const mult = bold ? 1.06 : 1.0;
+    let w = 0;
+    for (const ch of safeTxt(str)) w += charWidth(ch);
+    return w * size * mult;
+  };
+  const fitText = (str, maxWidth, size, bold = false) => {
+    let s = safeTxt(str);
+    if (!s) return '';
+    if (textWidth(s, size, bold) <= maxWidth) return s;
+    while (s.length > 1 && textWidth(s + '..', size, bold) > maxWidth) {
+      s = s.slice(0, -1);
+    }
+    return s + '..';
+  };
+  const wrapText = (str, maxWidth, size, bold = false, maxLines = 4) => {
+    const words = safeTxt(str).split(' ').filter(Boolean);
+    if (!words.length) return ['-'];
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (textWidth(test, size, bold) <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        cur = textWidth(w, size, bold) > maxWidth ? fitText(w, maxWidth, size, bold) : w;
+        if (lines.length >= maxLines) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+      lines[maxLines - 1] = fitText(lines[maxLines - 1], maxWidth, size, bold);
+    }
+    return lines;
+  };
+
+  const PAGE_W = 595;
+  const PAGE_H = 842;
+  const ML = 34;
+  const MR = 34;
+  const CONTENT_W = PAGE_W - ML - MR; // 527 pt
+  const TOP_Y = 790;
+  const BOT_Y = 48;
+
+  const pages = [];
+  let ops = [];
+  let y = TOP_Y;
+
+  const drawRect = (x, topY, w, h, rgbFill, rgbStroke = null) => {
+    const f = rgbFill ? `${rgbFill} rg` : '';
+    const s = rgbStroke ? `${rgbStroke} RG 0.5 w` : '';
+    const op = rgbFill && rgbStroke ? 'B' : (rgbFill ? 'f' : 'S');
+    ops.push(`q ${f} ${s} ${x.toFixed(2)} ${(topY - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${op} Q`);
+  };
+  const drawLine = (x1, y1, x2, y2, rgb = '0.84 0.87 0.91', lw = 0.6) => {
+    ops.push(`q ${rgb} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q`);
+  };
+  const drawText = (txtStr, x, baseY, size, bold = false, rgb = '0.06 0.11 0.22') => {
+    const font = bold ? '/F2' : '/F1';
+    ops.push(`BT ${rgb} rg ${font} ${size} Tf ${x.toFixed(2)} ${baseY.toFixed(2)} Td (${pdfEsc(txtStr)}) Tj ET`);
+  };
+  const drawCellText = (txtStr, colX, colW, baseY, size, align = 'left', bold = false, rgb = '0.10 0.14 0.22', pad = 5) => {
+    const fitted = fitText(txtStr, colW - pad * 2, size, bold);
+    const tw = textWidth(fitted, size, bold);
+    let tx = colX + pad;
+    if (align === 'right') tx = colX + colW - pad - tw;
+    else if (align === 'center') tx = colX + Math.max(pad, (colW - tw) / 2);
+    drawText(fitted, tx, baseY, size, bold, rgb);
+  };
+
+  const startPage = (isFirst = false) => {
+    if (ops.length) pages.push(ops.join('\n'));
+    ops = [];
+    if (isFirst) {
+      drawRect(0, PAGE_H, PAGE_W, 74, '0.082 0.188 0.361');
+      drawRect(0, PAGE_H - 74, PAGE_W, 3, '0.765 0.608 0.290');
+      drawText(db.s.shop.toUpperCase(), ML, PAGE_H - 30, 16, true, '1 1 1');
+      drawText('CUSTOMER CREDIT LEDGER & FULL STATEMENTS', ML, PAGE_H - 46, 9, true, '0.88 0.92 0.98');
+      const rightInfo = `Generated: ${new Date().toLocaleString()}`;
+      drawText(rightInfo, PAGE_W - MR - textWidth(rightInfo, 8, false), PAGE_H - 30, 8, false, '0.90 0.94 0.99');
+      const devInfo = `Device: ${getActorName()} | ${db.s.phone || ''}`;
+      drawText(devInfo, PAGE_W - MR - textWidth(devInfo, 8, false), PAGE_H - 45, 8, false, '0.80 0.86 0.95');
+      y = PAGE_H - 92;
+    } else {
+      drawText(`${db.s.shop} - Customer Credit Ledger & Statements`, ML, PAGE_H - 28, 9, true, '0.082 0.188 0.361');
+      drawLine(ML, PAGE_H - 34, PAGE_W - MR, PAGE_H - 34, '0.765 0.608 0.290', 0.8);
+      y = PAGE_H - 52;
+    }
+  };
+
+  const ensureSpace = needed => {
+    if (y - needed < BOT_Y) startPage(false);
+  };
+
+  const drawStyledTable = (cols, rows, emptyMsg) => {
+    const HDR_H = 20;
+    const drawHdr = () => {
+      ensureSpace(HDR_H + 18);
+      drawRect(ML, y, CONTENT_W, HDR_H, '0.082 0.188 0.361');
+      let cx = ML;
+      cols.forEach(col => {
+        drawCellText(col.label, cx, col.w, y - 13.5, 8, col.align || 'left', true, '1 1 1', 5);
+        cx += col.w;
+      });
+      y -= HDR_H;
+    };
+
+    drawHdr();
+    if (!rows.length) {
+      drawRect(ML, y, CONTENT_W, 20, '0.98 0.985 0.995', '0.88 0.90 0.94');
+      drawText(emptyMsg || 'No records.', ML + 8, y - 13.5, 8, false, '0.45 0.50 0.58');
+      y -= 24;
+      return;
+    }
+
+    rows.forEach((row, rIdx) => {
+      const wrappedCells = cols.map((col, cIdx) => {
+        const cell = row[cIdx];
+        const raw = (cell && typeof cell === 'object') ? cell.text : cell;
+        const isBold = (cell && typeof cell === 'object') ? !!cell.bold : false;
+        return col.wrap ? wrapText(raw, col.w - 10, 7.8, isBold, 4) : [fitText(raw, col.w - 10, 7.8, isBold)];
+      });
+      const maxLines = Math.max(1, ...wrappedCells.map(lines => lines.length));
+      const rowH = Math.max(18, maxLines * 10.5 + 7);
+      if (y - rowH < BOT_Y) {
+        startPage(false);
+        drawHdr();
+      }
+      const bg = rIdx % 2 === 1 ? '0.975 0.982 0.992' : '1 1 1';
+      drawRect(ML, y, CONTENT_W, rowH, bg, '0.88 0.90 0.94');
+      let cx = ML;
+      cols.forEach((col, cIdx) => {
+        const cell = row[cIdx];
+        const isBold = (cell && typeof cell === 'object') ? !!cell.bold : false;
+        const color = (cell && typeof cell === 'object' && cell.color) ? cell.color : '0.10 0.14 0.22';
+        const lines = wrappedCells[cIdx];
+        lines.forEach((ln, lIdx) => {
+          const baseY = y - 11.5 - lIdx * 10.5;
+          drawCellText(ln, cx, col.w, baseY, 7.8, col.align || 'left', isBold, color, 5);
+        });
+        cx += col.w;
+      });
+      y -= rowH;
+    });
+    y -= 10;
+  };
+
+  startPage(true);
+
+  const totalDue = round2(sumBy(db.c, c => Math.max(0, +c.bal || 0)));
+  const totalPlus = round2(sumBy(db.c, c => (+c.bal || 0) < 0 ? Math.abs(+c.bal || 0) : 0));
+  const totalCollected = round2(sumBy(db.custPayments.filter(p => p.kind !== 'Credit'), p => +p.amt || 0));
+
+  const kpiW = (CONTENT_W - 18) / 4;
+  const kpiH = 40;
+  const kpis = [
+    { lbl: 'TOTAL CUSTOMERS', val: String(db.c.length), col: '0.082 0.188 0.361' },
+    { lbl: 'TOTAL DUE (UDHAAR)', val: fmtMoney(totalDue), col: '0.78 0.12 0.15' },
+    { lbl: 'TOTAL PLUS (ADVANCE)', val: fmtMoney(totalPlus), col: '0.08 0.52 0.25' },
+    { lbl: 'PAYMENTS COLLECTED', val: fmtMoney(totalCollected), col: '0.082 0.188 0.361' }
+  ];
+  kpis.forEach((k, i) => {
+    const kx = ML + i * (kpiW + 6);
+    drawRect(kx, y, kpiW, kpiH, '0.97 0.98 0.99', '0.84 0.87 0.91');
+    drawRect(kx, y, kpiW, 3, k.col);
+    drawText(k.lbl, kx + 7, y - 14, 7, true, '0.42 0.48 0.56');
+    drawText(fitText(k.val, kpiW - 14, 10.5, true), kx + 7, y - 30, 10.5, true, k.col);
+  });
+  y -= (kpiH + 14);
+
+  ensureSpace(40);
+  drawRect(ML, y, CONTENT_W, 20, '0.93 0.95 0.98');
+  drawRect(ML, y, 3.5, 20, '0.082 0.188 0.361');
+  drawText('1. ALL CUSTOMERS BALANCE SUMMARY', ML + 10, y - 13.5, 9.5, true, '0.082 0.188 0.361');
+  y -= 24;
+
+  const sumCols = [
+    { label: '#', w: 24, align: 'center' },
+    { label: 'Customer Name', w: 125, wrap: true },
+    { label: 'Phone', w: 86 },
+    { label: 'Note / Details', w: 130, wrap: true },
+    { label: 'Status', w: 68, align: 'center' },
+    { label: 'Balance', w: 94, align: 'right' }
+  ];
+  const sumRows = db.c.map((c, idx) => {
+    const bal = round2(+c.bal || 0);
+    const statusObj = bal > 0
+      ? { text: 'DUE', bold: true, color: '0.78 0.12 0.15' }
+      : (bal < 0 ? { text: 'PLUS (+)', bold: true, color: '0.08 0.52 0.25' } : { text: 'CLEAR', bold: true, color: '0.42 0.48 0.56' });
+    const balCol = bal > 0 ? '0.78 0.12 0.15' : (bal < 0 ? '0.08 0.52 0.25' : '0.10 0.14 0.22');
+    const balStr = bal < 0 ? `+ ${fmtMoney(Math.abs(bal))}` : fmtMoney(bal);
+    return [
+      String(idx + 1),
+      { text: c.name || '-', bold: true },
+      c.phone || '-',
+      c.note || '-',
+      statusObj,
+      { text: balStr, bold: true, color: balCol }
+    ];
+  });
+  drawStyledTable(sumCols, sumRows, 'No customers registered.');
+
+  ensureSpace(40);
+  drawRect(ML, y, CONTENT_W, 20, '0.93 0.95 0.98');
+  drawRect(ML, y, 3.5, 20, '0.082 0.188 0.361');
+  drawText('2. DETAILED CUSTOMER STATEMENTS (ITEMS BOUGHT, PAYMENTS & CREDITS)', ML + 10, y - 13.5, 9.5, true, '0.082 0.188 0.361');
+  y -= 26;
+
+  if (!db.c.length) {
+    drawText('No customer statements available.', ML + 6, y - 10, 9, false, '0.45 0.50 0.58');
+    y -= 20;
+  }
+
+  db.c.forEach((cust, cIdx) => {
+    const entries = [];
+    db.sales.filter(s => String(s.cid) === String(cust.id)).forEach(s => {
+      const itemsList = (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)} @ ${fmtMoney(it.price)})`).join(', ');
+      const due = +s.due || 0;
+      const paid = (s.paid !== undefined && s.paid !== null) ? +s.paid : (due > 0 ? 0 : (+s.total || 0));
+      if (due > 0) {
+        entries.push({
+          date: s.date,
+          kind: 'Credit',
+          desc: `Invoice #${s.no} (${s.pay || 'Credit'}) | Bought: ${itemsList || 'Items'}`,
+          amt: due
+        });
+      }
+      if (paid > 0 || (due === 0 && (+s.total || 0) > 0)) {
+        entries.push({
+          date: s.date,
+          kind: 'Debit',
+          desc: `Invoice #${s.no} (${s.pay || 'Cash'}) | Bought: ${itemsList || 'Items'}`,
+          amt: paid > 0 ? paid : (+s.total || 0)
+        });
+      }
+    });
+    db.custPayments.filter(p => String(p.cid) === String(cust.id)).forEach(p => {
+      if (p.kind === 'Credit') {
+        entries.push({
+          date: p.date,
+          kind: 'Credit',
+          desc: `Credit / Udhaar Added${p.note ? ' | Note: ' + p.note : ''}`,
+          amt: +p.amt || 0
+        });
+      } else {
+        entries.push({
+          date: p.date,
+          kind: 'Debit',
+          desc: `Payment Received (${p.method || 'Cash'})${p.note ? ' | Note: ' + p.note : ''}`,
+          amt: +p.amt || 0
+        });
+      }
+    });
+    entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const bal = round2(+cust.bal || 0);
+    const balLabel = bal > 0 ? `DUE: ${fmtMoney(bal)}` : (bal < 0 ? `PLUS (+): ${fmtMoney(Math.abs(bal))}` : `CLEAR: ${fmtMoney(0)}`);
+    const balColor = bal > 0 ? '0.98 0.65 0.65' : (bal < 0 ? '0.55 0.94 0.70' : '0.88 0.92 0.98');
+
+    ensureSpace(88);
+    const hdrH = cust.note ? 36 : 26;
+    drawRect(ML, y, CONTENT_W, hdrH, '0.12 0.21 0.35');
+    drawText(`${cIdx + 1}. ${cust.name || 'Customer'}`, ML + 8, y - 12, 9.5, true, '1 1 1');
+    const metaStr = `Phone: ${cust.phone || '-'} | Added: ${cust.addedAt ? new Date(cust.addedAt).toLocaleString() : '-'}`;
+    drawText(fitText(metaStr, 330, 7.5, false), ML + 8, y - 22, 7.5, false, '0.82 0.87 0.94');
+    if (cust.note) {
+      drawText(fitText(`Note: ${cust.note}`, 360, 7.5, false), ML + 8, y - 32, 7.5, false, '0.99 0.90 0.54');
+    }
+    const bw = textWidth(balLabel, 9, true);
+    drawText(balLabel, PAGE_W - MR - 8 - bw, y - 14, 9, true, balColor);
+    y -= hdrH;
+
+    const stCols = [
+      { label: 'Date & Time', w: 108 },
+      { label: 'Type', w: 54, align: 'center' },
+      { label: 'Items Bought / Payment Details', w: 277, wrap: true },
+      { label: 'Amount', w: 88, align: 'right' }
+    ];
+    const stRows = entries.map(en => [
+      new Date(en.date).toLocaleString(),
+      en.kind === 'Credit'
+        ? { text: 'Credit +', bold: true, color: '0.78 0.12 0.15' }
+        : { text: 'Debit -', bold: true, color: '0.08 0.52 0.25' },
+      { text: en.desc, bold: false },
+      {
+        text: (en.kind === 'Credit' ? '+ ' : '- ') + fmtMoney(en.amt),
+        bold: true,
+        color: en.kind === 'Credit' ? '0.78 0.12 0.15' : '0.08 0.52 0.25'
+      }
+    ]);
+    drawStyledTable(stCols, stRows, 'No purchases or payments recorded for this customer.');
+    y -= 4;
+  });
+
+  if (ops.length) pages.push(ops.join('\n'));
+
+  const objects = [];
+  const addObj = body => {
+    objects.push(body);
+    return objects.length;
+  };
+  const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const pagesRootId = addObj('');
+  const pageIds = [];
+  const totalPages = pages.length;
+
+  pages.forEach((pageStream, idx) => {
+    const footerLine = `q 0.84 0.87 0.91 RG 0.6 w ${ML} 34 m ${PAGE_W - MR} 34 l S Q`;
+    const fLeft = `BT 0.42 0.48 0.56 rg /F1 7.5 Tf ${ML} 22 Td (${pdfEsc(`${db.s.shop} | Customer Credit Ledger & Statements`)}) Tj ET`;
+    const pNumStr = `Page ${idx + 1} of ${totalPages}`;
+    const pNumW = textWidth(pNumStr, 7.5, true);
+    const fRight = `BT 0.42 0.48 0.56 rg /F2 7.5 Tf ${(PAGE_W - MR - pNumW).toFixed(2)} 22 Td (${pdfEsc(pNumStr)}) Tj ET`;
+    const fullStream = `${pageStream}\n${footerLine}\n${fLeft}\n${fRight}`;
+    const contentId = addObj(`<< /Length ${fullStream.length} >>\nstream\n${fullStream}\nendstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesRootId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  });
+
+  objects[pagesRootId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesRootId} 0 R >>`);
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((obj, idx) => {
+    offsets.push(pdf.length);
+    pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`;
+  });
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) {
+    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([pdf], { type: 'application/pdf' });
+  downloadFile(`customer-ledger-statements-${stamp}.pdf`, blob, 'application/pdf');
+  showToast('Customer Statements PDF downloaded.');
+}
+
 function getRangeReportData(fromStr, toStr) {
   const today = getLocalDateStr();
   let start = fromStr || today;
@@ -6629,6 +6993,7 @@ function renderBillSheet() {
         <input id="billCustSearch" type="text" autocomplete="off" placeholder="Search customer name…" value="${esc((() => { const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid)); return sc ? sc.name : 'Walk-in Customer'; })())}">
         <div class="cust-drop" id="billCustDrop"></div>
       </div>
+      <div id="billCustPrevBadge"></div>
     </div>
 
     <div class="hstack">
@@ -6669,8 +7034,10 @@ function renderBillSheet() {
       <div class="sum-line"><span>Subtotal</span><b id="sumSub"></b></div>
       <div class="sum-line"><span>Discount</span><b id="sumDisc" style="color:var(--ok)"></b></div>
       <div class="sum-line"><span>Tax (${db.s.tax}%)</span><b id="sumTax"></b></div>
-      <div class="sum-line total"><span>Total</span><b id="sumTotal"></b></div>
+      <div class="sum-line total"><span>Current Bill Total</span><b id="sumTotal"></b></div>
       <div class="sum-line" style="margin-top:4px"><span id="sumBalLabel"></span><b id="sumBalVal"></b></div>
+      <div class="sum-line" id="sumPrevRow" style="display:none;margin-top:4px"><span style="color:var(--bad);font-weight:700">Previous Balance Due</span><b id="sumPrevVal" style="color:var(--bad)"></b></div>
+      <div class="sum-line" id="sumNewTotalRow" style="display:none;border-top:1px dashed var(--border);padding-top:5px;margin-top:5px"><span id="sumNewTotalLabel" style="font-weight:800">Total Account Balance</span><b id="sumNewTotalVal" style="font-size:15px"></b></div>
     </div>
 
     <div class="hstack" style="margin-top:12px">
@@ -6715,9 +7082,54 @@ function updateSummary() {
     $('#sumDisc').textContent = '− ' + fmtMoney(t.disc);
     $('#sumTax').textContent = fmtMoney(t.tax);
     $('#sumTotal').textContent = fmtMoney(t.tot);
-    $('#sumBalLabel').textContent = t.delta < 0 ? 'Balance Due' : 'Change Due';
+    $('#sumBalLabel').textContent = t.delta < 0 ? 'Balance Due (This Bill)' : 'Change Due';
     $('#sumBalVal').style.color = t.delta < 0 ? 'var(--bad)' : 'var(--ok)';
     $('#sumBalVal').textContent = fmtMoney(Math.abs(t.delta));
+  }
+
+  const sc = db.c.find(x => String(x.id) === String(checkoutUi.cid));
+  const badge = $('#billCustPrevBadge');
+  if (badge) {
+    if (sc) {
+      const pb = round2(+sc.bal || 0);
+      if (pb > 0) {
+        badge.innerHTML = `<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>Previous Due (${esc(sc.name)})</span><span>${fmtMoney(pb)}</span></div>`;
+      } else if (pb < 0) {
+        badge.innerHTML = `<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>Advance Credit (${esc(sc.name)})</span><span>${fmtMoney(Math.abs(pb))}</span></div>`;
+      } else {
+        badge.innerHTML = `<div style="margin-top:6px;padding:5px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);color:#15803d;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center"><span>Previous Balance (${esc(sc.name)})</span><span>${fmtMoney(0)} (Clear)</span></div>`;
+      }
+    } else {
+      badge.innerHTML = '';
+    }
+  }
+
+  const prevRow = $('#sumPrevRow');
+  const newTotalRow = $('#sumNewTotalRow');
+  if (prevRow && newTotalRow) {
+    if (sc) {
+      const pb = round2(+sc.bal || 0);
+      const thisBillDue = t.delta < 0 ? Math.abs(t.delta) : 0;
+      const newAccountBal = round2(pb + thisBillDue);
+      const combinedWithCart = round2(pb + t.tot);
+      prevRow.style.display = 'flex';
+      $('#sumPrevVal').textContent = fmtMoney(pb);
+      $('#sumPrevVal').style.color = pb > 0 ? 'var(--bad)' : 'var(--ok)';
+
+      newTotalRow.style.display = 'flex';
+      if (checkoutUi.pay === 'Credit' || thisBillDue > 0) {
+        $('#sumNewTotalLabel').textContent = 'New Total Due (Prev + Bill)';
+        $('#sumNewTotalVal').textContent = fmtMoney(newAccountBal);
+        $('#sumNewTotalVal').style.color = newAccountBal > 0 ? 'var(--bad)' : 'var(--ok)';
+      } else {
+        $('#sumNewTotalLabel').textContent = 'Total (Prev + Current Bill)';
+        $('#sumNewTotalVal').textContent = fmtMoney(combinedWithCart);
+        $('#sumNewTotalVal').style.color = combinedWithCart > 0 ? 'var(--bad)' : 'var(--ok)';
+      }
+    } else {
+      prevRow.style.display = 'none';
+      newTotalRow.style.display = 'none';
+    }
   }
   return t;
 }
@@ -7492,7 +7904,7 @@ function renderCustomersView() {
           <button type="button" class="btn" data-toggle-menu="custExportMenu">${ICONS.download} Export ▾</button>
           <div class="dropdown-menu" id="custExportMenu">
             <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} PDF Report (.pdf)</button>
+            <button type="button" class="dropdown-item" data-export-cust-pdf>${ICONS.file} Customer Statements PDF (.pdf)</button>
             <button type="button" class="dropdown-item" data-export-cust-csv>${ICONS.download} Credit Ledger CSV (.csv)</button>
           </div>
         </div>
@@ -7776,6 +8188,7 @@ function renderReportsView() {
   const todaySales = db.sales.filter(s => sameDay(s.date) === todayStr);
   const todayWaste = db.waste.filter(w => sameDay(w.date) === todayStr);
   const todayExp = db.expenses.filter(ex => sameDay(ex.date) === todayStr);
+  const todayPayCol = db.custPayments.filter(p => p.kind !== 'Credit' && sameDay(p.date) === todayStr);
 
   const last7Days = Array.from({ length: 7 }, (_, idx) => {
     const d = new Date();
@@ -7795,18 +8208,40 @@ function renderReportsView() {
   const topItems = Object.entries(revByItem).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const lowStockItems = db.p.filter(item => item.stock <= db.s.low);
 
-  const todayRev = sumBy(todaySales, s => s.total);
+  // Today metrics
+  const todayRev = round2(sumBy(todaySales, s => s.total));
+  const todaySalesPaid = round2(sumBy(todaySales, s => Math.min(s.paid || 0, s.total || 0)));
+  const todayReceived = round2(todaySalesPaid + sumBy(todayPayCol, p => p.amt));
+  const todayDue = round2(sumBy(todaySales, s => s.due || 0));
+  const todayCost = round2(sumBy(todaySales, s => Math.max(0, (s.total || 0) - (s.profit || 0))));
   const todayWasteLoss = round2(sumBy(todayWaste, w => w.loss));
   const todayExpTotal = round2(sumBy(todayExp, ex => ex.amt));
-  const todayNetProfit = round2(sumBy(todaySales, s => s.profit) - todayWasteLoss - todayExpTotal);
-  const totalCredit = round2(sumBy(db.c, c => c.bal || 0));
+  const todayKharcha = round2(todayExpTotal + todayWasteLoss);
+  const todayGrossProfit = round2(sumBy(todaySales, s => s.profit));
+  const todayNetIfDueCollected = round2(todayGrossProfit - todayKharcha);
+  const todayNetReceivedBasis = round2(todayNetIfDueCollected - todayDue);
+
+  // All-Time metrics
+  const allRev = round2(sumBy(db.sales, s => s.total));
+  const allSalesPaid = round2(sumBy(db.sales, s => Math.min(s.paid || 0, s.total || 0)));
+  const allPayCol = round2(sumBy(db.custPayments.filter(p => p.kind !== 'Credit'), p => p.amt));
+  const allReceived = round2(allSalesPaid + allPayCol);
+  const totalCreditDue = round2(sumBy(db.c, c => Math.max(0, c.bal || 0)));
+  const allCost = round2(sumBy(db.sales, s => Math.max(0, (s.total || 0) - (s.profit || 0))));
+  const allWasteLoss = round2(sumBy(db.waste, w => w.loss));
+  const allExpTotal = round2(sumBy(db.expenses, ex => ex.amt));
+  const allKharcha = round2(allExpTotal + allWasteLoss);
+  const allGrossProfit = round2(sumBy(db.sales, s => s.profit));
+  const allNetIfDueCollected = round2(allGrossProfit - allKharcha);
+  const allNetReceivedBasis = round2(allNetIfDueCollected - totalCreditDue);
+
   const stockAssetVal = round2(sumBy(db.p, item => item.cost * Math.max(0, item.stock)));
 
   $('#viewRoot').innerHTML = `
     <div class="page-header">
       <div>
         <h2>Analytics, Profit & Loss</h2>
-        <p class="page-sub">Daily revenue, net profit after wastage & expenses, payment breakdown, and stock alerts.</p>
+        <p class="page-sub">Complete sales, received cash, outstanding due, expenses, net profit/loss &amp; projected recovery.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-primary" data-open-day-report>${ICONS.file} Report (Date Range)</button>
@@ -7823,28 +8258,70 @@ function renderReportsView() {
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <span class="kpi-label">Today's Sales</span>
-        <div class="kpi-value">${fmtMoney(todayRev)}</div>
+        <span class="kpi-label">Total Sales (All-Time)</span>
+        <div class="kpi-value">${fmtMoney(allRev)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Today: ${fmtMoney(todayRev)} (${todaySales.length} bills)</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Net Profit Today</span>
-        <div class="kpi-value" style="color:${todayNetProfit >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtMoney(todayNetProfit)}</div>
+        <span class="kpi-label">Total Received</span>
+        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(allReceived)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Today: ${fmtMoney(todayReceived)}</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Invoices Today</span>
-        <div class="kpi-value">${todaySales.length}</div>
+        <span class="kpi-label">Total Due (Udhaar)</span>
+        <div class="kpi-value" style="color:${totalCreditDue > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(totalCreditDue)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Today Due: ${fmtMoney(todayDue)}</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Expenses & Wastage</span>
-        <div class="kpi-value" style="color:var(--bad)">${fmtMoney(todayExpTotal + todayWasteLoss)}</div>
+        <span class="kpi-label">Expenses &amp; Wastage (Kharcha)</span>
+        <div class="kpi-value" style="color:var(--bad)">${fmtMoney(allKharcha)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Today: ${fmtMoney(todayKharcha)}</div>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Credit Receivable</span>
-        <div class="kpi-value">${fmtMoney(totalCredit)}</div>
+        <span class="kpi-label">Current ${allNetReceivedBasis >= 0 ? 'Profit' : 'Loss'} (Cash In Hand)</span>
+        <div class="kpi-value" style="color:${allNetReceivedBasis >= 0 ? 'var(--ok)' : 'var(--bad)'}">${allNetReceivedBasis >= 0 ? '+' : '−'}${fmtMoney(Math.abs(allNetReceivedBasis))}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">After Kharcha &amp; Unpaid Due</div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Stock Value (Cost)</span>
-        <div class="kpi-value">${fmtMoney(stockAssetVal)}</div>
+      <div class="kpi-card" style="border-top-color:#2563eb;background:linear-gradient(180deg,#eff6ff 0%,#ffffff 100%)">
+        <span class="kpi-label">If All Due Collected (${allNetIfDueCollected >= 0 ? 'Profit' : 'Loss'})</span>
+        <div class="kpi-value" style="color:${allNetIfDueCollected >= 0 ? 'var(--ok)' : 'var(--bad)'}">${allNetIfDueCollected >= 0 ? '+' : '−'}${fmtMoney(Math.abs(allNetIfDueCollected))}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">Today w/ Due: ${fmtMoney(todayNetIfDueCollected)}</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:14px">
+      <div class="panel-header">
+        <h3 class="panel-title">Complete Profit &amp; Loss Breakdown</h3>
+        <span style="font-size:12px;color:var(--muted)">Stock Asset Value: <b>${fmtMoney(stockAssetVal)}</b></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Today</th>
+              <th>All-Time Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Total Sales</b></td><td>${fmtMoney(todayRev)}</td><td><b>${fmtMoney(allRev)}</b></td></tr>
+            <tr><td><b>Item Cost (COGS)</b></td><td>${fmtMoney(todayCost)}</td><td>${fmtMoney(allCost)}</td></tr>
+            <tr><td><b>Amount Received</b></td><td style="color:var(--ok);font-weight:700">${fmtMoney(todayReceived)}</td><td style="color:var(--ok);font-weight:700">${fmtMoney(allReceived)}</td></tr>
+            <tr><td><b>Outstanding Due (Udhaar)</b></td><td style="color:var(--bad);font-weight:700">${fmtMoney(todayDue)}</td><td style="color:var(--bad);font-weight:700">${fmtMoney(totalCreditDue)}</td></tr>
+            <tr><td><b>Expenses (Kharcha)</b></td><td>${fmtMoney(todayExpTotal)}</td><td>${fmtMoney(allExpTotal)}</td></tr>
+            <tr><td><b>Wastage Loss</b></td><td>${fmtMoney(todayWasteLoss)}</td><td>${fmtMoney(allWasteLoss)}</td></tr>
+            <tr>
+              <td><b>Current Net ${allNetReceivedBasis >= 0 ? 'Profit' : 'Loss'} (Without Due)</b></td>
+              <td style="font-weight:800;color:${todayNetReceivedBasis >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtMoney(todayNetReceivedBasis)}</td>
+              <td style="font-weight:800;color:${allNetReceivedBasis >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtMoney(allNetReceivedBasis)}</td>
+            </tr>
+            <tr style="background:#f8fafc">
+              <td><b>Projected Net ${allNetIfDueCollected >= 0 ? 'Profit' : 'Loss'} (If Due Collected)</b></td>
+              <td style="font-weight:800;color:${todayNetIfDueCollected >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtMoney(todayNetIfDueCollected)}</td>
+              <td style="font-weight:800;color:${allNetIfDueCollected >= 0 ? 'var(--ok)' : 'var(--bad)'}">${fmtMoney(allNetIfDueCollected)}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
 
@@ -9055,6 +9532,7 @@ const ACTIONS = {
   },
   'export-excel': downloadExcelWorkbook,
   'export-pdf': downloadFullBusinessPdf,
+  'export-cust-pdf': downloadCustomerStatementsPdf,
   'export-csv': () => {
     const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const headers = ['Invoice', 'Date', 'Customer', 'Payment', 'Subtotal', 'Discount', 'Tax', 'Total', 'Paid', 'Due', 'Profit'];
@@ -9392,6 +9870,7 @@ document.addEventListener('mousedown', e => {
   }
   const drop = document.getElementById('billCustDrop');
   if (drop) drop.classList.remove('open');
+  updateSummary();
 });
 
 
