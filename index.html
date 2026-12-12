@@ -7095,9 +7095,9 @@ function updateSummary() {
       if (pb > 0) {
         badge.innerHTML = `<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#dc2626;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>Previous Due (${esc(sc.name)})</span><span>${fmtMoney(pb)}</span></div>`;
       } else if (pb < 0) {
-        badge.innerHTML = `<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>Advance Credit (${esc(sc.name)})</span><span>${fmtMoney(Math.abs(pb))}</span></div>`;
+        badge.innerHTML = `<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;color:#15803d;font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>Account Plus / Advance (${esc(sc.name)})</span><span>+ ${fmtMoney(Math.abs(pb))}</span></div>`;
       } else {
-        badge.innerHTML = `<div style="margin-top:6px;padding:5px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);color:#15803d;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center"><span>Previous Balance (${esc(sc.name)})</span><span>${fmtMoney(0)} (Clear)</span></div>`;
+        badge.innerHTML = `<div style="margin-top:6px;padding:5px 10px;border-radius:8px;background:#f8fafc;border:1px solid var(--border);color:#15803d;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center"><span>Account Balance (${esc(sc.name)})</span><span>${fmtMoney(0)} (Clear)</span></div>`;
       }
     } else {
       badge.innerHTML = '';
@@ -7110,21 +7110,42 @@ function updateSummary() {
     if (sc) {
       const pb = round2(+sc.bal || 0);
       const thisBillDue = t.delta < 0 ? Math.abs(t.delta) : 0;
-      const newAccountBal = round2(pb + thisBillDue);
-      const combinedWithCart = round2(pb + t.tot);
+      const effectiveCharge = (checkoutUi.pay === 'Credit' || thisBillDue > 0) ? thisBillDue : 0;
+      const newAccountBal = round2(pb + effectiveCharge);
+      const previewBal = round2(pb + (checkoutUi.pay === 'Credit' ? t.tot : effectiveCharge));
+
       prevRow.style.display = 'flex';
-      $('#sumPrevVal').textContent = fmtMoney(pb);
-      $('#sumPrevVal').style.color = pb > 0 ? 'var(--bad)' : 'var(--ok)';
+      if (pb > 0) {
+        prevRow.querySelector('span').textContent = 'Previous Balance (Due)';
+        prevRow.querySelector('span').style.color = 'var(--bad)';
+        $('#sumPrevVal').textContent = fmtMoney(pb);
+        $('#sumPrevVal').style.color = 'var(--bad)';
+      } else if (pb < 0) {
+        prevRow.querySelector('span').textContent = 'Previous Advance (Plus)';
+        prevRow.querySelector('span').style.color = 'var(--ok)';
+        $('#sumPrevVal').textContent = '+ ' + fmtMoney(Math.abs(pb));
+        $('#sumPrevVal').style.color = 'var(--ok)';
+      } else {
+        prevRow.querySelector('span').textContent = 'Previous Balance';
+        prevRow.querySelector('span').style.color = 'var(--muted)';
+        $('#sumPrevVal').textContent = fmtMoney(0);
+        $('#sumPrevVal').style.color = 'var(--ok)';
+      }
 
       newTotalRow.style.display = 'flex';
-      if (checkoutUi.pay === 'Credit' || thisBillDue > 0) {
-        $('#sumNewTotalLabel').textContent = 'New Total Due (Prev + Bill)';
-        $('#sumNewTotalVal').textContent = fmtMoney(newAccountBal);
-        $('#sumNewTotalVal').style.color = newAccountBal > 0 ? 'var(--bad)' : 'var(--ok)';
+      const finalBal = (checkoutUi.pay === 'Credit' || thisBillDue > 0) ? newAccountBal : previewBal;
+      if (finalBal > 0) {
+        $('#sumNewTotalLabel').textContent = pb > 0 ? 'Total Due (Prev + Bill)' : 'Remaining Balance Due';
+        $('#sumNewTotalVal').textContent = fmtMoney(finalBal);
+        $('#sumNewTotalVal').style.color = 'var(--bad)';
+      } else if (finalBal < 0) {
+        $('#sumNewTotalLabel').textContent = 'Remaining Balance (Plus)';
+        $('#sumNewTotalVal').textContent = '+ ' + fmtMoney(Math.abs(finalBal));
+        $('#sumNewTotalVal').style.color = 'var(--ok)';
       } else {
-        $('#sumNewTotalLabel').textContent = 'Total (Prev + Current Bill)';
-        $('#sumNewTotalVal').textContent = fmtMoney(combinedWithCart);
-        $('#sumNewTotalVal').style.color = combinedWithCart > 0 ? 'var(--bad)' : 'var(--ok)';
+        $('#sumNewTotalLabel').textContent = 'Remaining Balance';
+        $('#sumNewTotalVal').textContent = fmtMoney(0) + ' (Settled)';
+        $('#sumNewTotalVal').style.color = 'var(--ok)';
       }
     } else {
       prevRow.style.display = 'none';
@@ -7233,6 +7254,7 @@ function finalizeSaleTransaction() {
     paid: totals.paid,
     due: totals.due,
     change: totals.change,
+    ...(cust ? { prevBal: round2(+cust.bal || 0), newBal: round2((+cust.bal || 0) + (totals.due > 0 ? totals.due : 0)) } : {}),
     profit: round2(totals.sub - totals.disc - sumBy(items, item => item.cost * item.qty))
   });
   db.s.updatedAt = Date.now();
@@ -7356,7 +7378,18 @@ function openReceiptModal(sale) {
         ${sale.tax ? `<div class="sum-line"><span>Tax</span><span>${fmtMoney(sale.tax)}</span></div>` : ''}
         <div class="sum-line total" style="color:#000000;font-size:15px"><span>TOTAL</span><span>${fmtMoney(sale.total)}</span></div>
         <div class="sum-line"><span>Paid (${esc(sale.pay)})</span><span>${fmtMoney(sale.paid)}</span></div>
-        ${sale.due ? `<div class="sum-line"><span>Balance Due</span><b>${fmtMoney(sale.due)}</b></div>` : ''}
+        ${sale.due ? `<div class="sum-line"><span>Balance Due (This Bill)</span><b>${fmtMoney(sale.due)}</b></div>` : ''}
+        ${(sale.cid && sale.prevBal !== undefined && sale.prevBal !== 0) ? `
+          <hr>
+          ${sale.prevBal > 0
+            ? `<div class="sum-line"><span>Previous Due</span><b>${fmtMoney(sale.prevBal)}</b></div>
+               <div class="sum-line"><span>Current Bill</span><b>${fmtMoney(sale.total)}</b></div>
+               <div class="sum-line total" style="color:#000000;font-size:14px"><span>TOTAL BALANCE DUE</span><b>${fmtMoney(sale.newBal)}</b></div>`
+            : `<div class="sum-line"><span>Previous Advance (Plus)</span><b>${fmtMoney(Math.abs(sale.prevBal))}</b></div>
+               <div class="sum-line"><span>Current Bill Deducted</span><b>− ${fmtMoney(sale.due > 0 ? sale.due : sale.total)}</b></div>
+               <div class="sum-line total" style="color:#000000;font-size:14px"><span>${sale.newBal < 0 ? 'REMAINING PLUS BALANCE' : (sale.newBal > 0 ? 'REMAINING BALANCE DUE' : 'REMAINING BALANCE')}</span><b>${fmtMoney(Math.abs(sale.newBal))}</b></div>`
+          }
+        ` : ''}
         ${sale.change ? `<div class="sum-line"><span>Change</span><span>${fmtMoney(sale.change)}</span></div>` : ''}
         <hr>
         <div class="receipt-center" style="font-weight:600;color:#0f172a">${esc(db.s.foot)}</div>
@@ -9822,7 +9855,7 @@ function renderBillCustDrop(queryStr) {
     ...matches.slice(0, 30).map(c => `
       <button type="button" class="cust-opt" data-pick-cust="${c.id}">
         <span><b>${esc(c.name)}</b>${c.phone ? ' <small>(' + esc(c.phone) + ')</small>' : ''}</span>
-        <small style="color:${(c.bal || 0) > 0 ? '#dc2626' : '#16a34a'};font-weight:700">${c.bal > 0 ? 'Due ' + fmtMoney(c.bal) : 'Clear'}</small>
+        <small style="color:${(+c.bal || 0) > 0 ? '#dc2626' : '#16a34a'};font-weight:700">${(+c.bal || 0) > 0 ? 'Due ' + fmtMoney(c.bal) : ((+c.bal || 0) < 0 ? 'Plus ' + fmtMoney(Math.abs(c.bal)) : fmtMoney(0) + ' Clear')}</small>
       </button>
     `)
   ];
