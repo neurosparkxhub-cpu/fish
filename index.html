@@ -3284,7 +3284,7 @@ html, body {
 }
 .ledger-search-wrap svg {
   position: absolute;
-  left: 13px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   width: 16px;
@@ -3294,10 +3294,11 @@ html, body {
 }
 .ledger-search-wrap input {
   width: 100%;
-  padding-left: 38px !important;
-  height: 42px;
-  border-radius: 11px;
+  padding-left: 40px !important;
+  height: 44px;
+  border-radius: 12px;
   font-size: 13.5px;
+  background: #f8fafc;
 }
 .cust-card-list {
   display: flex;
@@ -3307,14 +3308,17 @@ html, body {
 .cust-ledger-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 14px 16px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-  transition: border-color .15s, box-shadow .15s;
+  border-left: 4px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 15px 16px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  transition: transform .15s, box-shadow .15s;
 }
-.cust-ledger-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+.cust-ledger-card.has-due {
+  border-left-color: var(--bad);
+}
+.cust-ledger-card.is-clear {
+  border-left-color: var(--ok);
 }
 .cust-card-top {
   display: flex;
@@ -3323,8 +3327,29 @@ html, body {
   gap: 12px;
   margin-bottom: 12px;
 }
-.cust-card-name {
+.cust-id-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+.cust-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #ffffff;
+  font-weight: 800;
   font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: .02em;
+}
+.cust-card-name {
+  font-size: 15.5px;
   font-weight: 800;
   color: var(--text);
   line-height: 1.25;
@@ -3335,32 +3360,37 @@ html, body {
   margin-top: 3px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 4px 10px;
 }
 .cust-card-note {
   display: inline-block;
   margin-top: 6px;
   font-size: 11.5px;
-  color: #334155;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  font-weight: 600;
+  color: #1e293b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 3px 9px;
 }
 .cust-bal-pill {
   text-align: right;
   flex-shrink: 0;
-  padding: 6px 11px;
-  border-radius: 10px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+.cust-bal-pill.due {
+  background: #fef2f2;
+  border-color: #fecaca;
 }
 .cust-bal-pill .lbl {
   display: block;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 9.5px;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: .04em;
+  letter-spacing: .05em;
   color: var(--muted);
 }
 .cust-bal-pill .val {
@@ -3371,16 +3401,17 @@ html, body {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  padding-top: 11px;
+  border-top: 1px solid #f1f5f9;
 }
 .cust-actions-grid .btn {
   width: 100%;
   justify-content: center;
-  height: 34px;
+  height: 36px;
   padding: 0 8px;
   font-size: 12px;
   font-weight: 700;
+  border-radius: 10px;
   white-space: nowrap;
 }
 .btn-sms {
@@ -3400,7 +3431,6 @@ html, body {
     grid-column: span 2;
   }
 }
-
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -7257,20 +7287,25 @@ function renderCustomerRows() {
   }
   return `<div class="cust-card-list">${list.map(c => {
     const bal = +c.bal || 0;
-    const balColor = bal > 0 ? 'var(--bad)' : 'var(--ok)';
+    const isDue = bal > 0;
+    const balColor = isDue ? 'var(--bad)' : 'var(--ok)';
+    const initials = (c.name || 'C').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'C';
     return `
-      <div class="cust-ledger-card">
+      <div class="cust-ledger-card ${isDue ? 'has-due' : 'is-clear'}">
         <div class="cust-card-top">
-          <div style="min-width:0;flex:1">
-            <div class="cust-card-name">${esc(c.name)}</div>
-            <div class="cust-card-meta">
-              <span>${esc(c.phone || 'No phone')}</span>
-              <span>•</span>
-              <span>${c.addedBy ? esc(c.addedBy) + ' · ' : ''}${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</span>
+          <div class="cust-id-row">
+            <div class="cust-avatar">${esc(initials)}</div>
+            <div style="min-width:0;flex:1">
+              <div class="cust-card-name">${esc(c.name)}</div>
+              <div class="cust-card-meta">
+                <span>${esc(c.phone || 'No phone')}</span>
+                <span>•</span>
+                <span>${c.addedBy ? esc(c.addedBy) + ' · ' : ''}${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</span>
+              </div>
+              ${c.note ? `<div class="cust-card-note">Note: ${esc(c.note)}</div>` : ''}
             </div>
-            ${c.note ? `<div class="cust-card-note">${esc(c.note)}</div>` : ''}
           </div>
-          <div class="cust-bal-pill">
+          <div class="cust-bal-pill ${isDue ? 'due' : ''}">
             <span class="lbl">Balance Due</span>
             <span class="val" style="color:${balColor}">${fmtMoney(bal)}</span>
           </div>
@@ -8580,42 +8615,6 @@ const ACTIONS = {
         showToast('Customer added.');
       },
       'Save Customer'
-    );
-  },
-  'pay-cust': val => {
-    const cust = db.c.find(c => c.id == val);
-    if (!cust) return;
-    openFormModal(
-      `Record Payment / Credit · ${cust.name}`,
-      [
-        ['amt', `Amount (${db.s.cur.trim() || 'Amt'})`, 'number', cust.bal > 0 ? cust.bal : ''],
-        ['method', 'Payment Method', 'select', 'Cash', ['Cash', 'Online Transfer', 'Card', 'Credit']],
-        ['note', 'Reference / Note (Optional)', 'text', '']
-      ],
-      vals => {
-        const amt = +vals.amt;
-        if (!(amt > 0)) {
-          showToast('Enter a valid amount.');
-          return false;
-        }
-        const isCredit = vals.method === 'Credit';
-        applyCustBalDelta(cust, isCredit ? amt : -amt);
-        db.custPayments.push(stampRecord({
-          id: makeUniqueId(),
-          date: new Date().toISOString(),
-          cid: cust.id,
-          cname: cust.name,
-          amt: round2(amt),
-          kind: isCredit ? 'Credit' : 'Debit',
-          method: vals.method || 'Cash',
-          note: (vals.note || '').trim()
-        }));
-        logActivity('upd', isCredit ? 'Credit Added' : 'Credit Payment', `${cust.name} ${isCredit ? '+' : 'paid'} ${fmtMoney(amt)} (${vals.method || 'Cash'})${vals.note ? ' · ' + vals.note : ''}`);
-        persist();
-        renderCustomersView();
-        showToast(isCredit ? 'Credit / Udhaar added.' : 'Payment recorded.');
-      },
-      'Record Payment'
     );
   },
   'ledger-cust': val => openCustomerLedgerModal(+val),
