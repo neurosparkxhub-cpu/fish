@@ -5302,8 +5302,23 @@ function saveCloudCfg(cfg) {
 function cloudConfigured() {
   return Boolean(cloudCfg.enabled);
 }
+let lastKnownSyncPass = '';
 function activeSyncPass() {
   return (cloudCfg.syncPass && cloudCfg.syncPass.trim()) ? cloudCfg.syncPass.trim() : CLOUD_PASS;
+}
+async function cloudDecryptAny(payload) {
+  const candidates = Array.from(new Set([activeSyncPass(), lastKnownSyncPass, CLOUD_PASS].filter(Boolean)));
+  let lastErr = null;
+  for (const pass of candidates) {
+    try {
+      return await cloudDecrypt(payload, pass);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  const err = new Error('Wrong Shared Sync Password — match the password across all devices.');
+  err.cause = lastErr;
+  throw err;
 }
 function cloudSetStatus(text, kind) {
   cloudLastStatus = { text: text, kind: kind || '' };
@@ -5679,16 +5694,7 @@ async function cloudPush(silent, forceResetKey = false) {
       const existingRow = (forceResetKey && attempt === 0) ? null : await cloudGetRemote();
 
       if (existingRow && existingRow.payload) {
-        let remoteJson;
-        try {
-          remoteJson = await cloudDecrypt(existingRow.payload);
-        } catch (decErr) {
-          if (activeSyncPass() !== CLOUD_PASS) {
-            remoteJson = await cloudDecrypt(existingRow.payload, CLOUD_PASS);
-          } else {
-            throw decErr;
-          }
-        }
+        const remoteJson = await cloudDecryptAny(existingRow.payload);
         const remoteParsed = JSON.parse(remoteJson);
         const mergedDb = mergeDatabases(db, remoteParsed);
         applyRemoteGuard = true;
@@ -5776,7 +5782,7 @@ async function cloudPull(silent, preloadedRow) {
     const row = preloadedRow || await cloudGetRemote();
     if (!row || !row.payload) return false;
     const prevLogIds = new Set((db.activityLog || []).map(x => x.id));
-    const json = await cloudDecrypt(row.payload);
+    const json = await cloudDecryptAny(row.payload);
     const parsed = JSON.parse(json);
     applyRemoteGuard = true;
     db = mergeDatabases(db, parsed);
@@ -7573,7 +7579,10 @@ function renderVaultView() {
         </div>
         <div class="field" style="margin-bottom:0">
           <label for="cloudSyncPass">Shared Sync Password (Same on all devices)</label>
-          <input id="cloudSyncPass" type="password" placeholder="Enter shared password" value="${esc(cloudCfg.syncPass)}">
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="cloudSyncPass" type="password" placeholder="Enter shared password" value="${esc(cloudCfg.syncPass)}" style="flex:1">
+            <button type="button" class="btn btn-sm" data-toggle-sync-pass style="white-space:nowrap">Show</button>
+          </div>
         </div>
       </div>
 
@@ -7897,14 +7906,25 @@ const ACTIONS = {
       showToast('Cloud Sync disabled — data remains local.');
     }
   },
+  'toggle-sync-pass': () => {
+    const inp = $('#cloudSyncPass');
+    const btn = document.querySelector('[data-toggle-sync-pass]');
+    if (!inp) return;
+    const isPass = inp.type === 'password';
+    inp.type = isPass ? 'text' : 'password';
+    if (btn) btn.textContent = isPass ? 'Hide' : 'Show';
+  },
   'save-cloud-cfg': () => {
     const devName = ($('#cloudDeviceName') ? $('#cloudDeviceName').value.trim() : '');
     const passVal = ($('#cloudSyncPass') ? $('#cloudSyncPass').value.trim() : '');
+    lastKnownSyncPass = activeSyncPass();
     if (devName) setLastActor(devName);
-    saveCloudCfg({ deviceName: devName, syncPass: passVal, lastError: '' });
+    const localEmpty = db.p.length === 0 && db.sales.length === 0 && db.c.length === 0;
+    saveCloudCfg({ enabled: true, deviceName: devName, syncPass: passVal, lastError: '' });
     renderApp();
-    showToast('Device name & Sync password saved.');
-    if (cloudConfigured()) cloudSync(false, 'push');
+    showToast('Device name & Shared Sync password saved.');
+    const passChanged = (passVal || CLOUD_PASS) !== lastKnownSyncPass;
+    cloudSync(false, (localEmpty && !passChanged) ? undefined : 'push');
   },
   'cloud-reset-key': () => {
     if (!cloudConfigured()) {
@@ -7922,11 +7942,20 @@ const ACTIONS = {
     );
   },
   'cloud-sync-now': () => {
+    const devInp = $('#cloudDeviceName');
+    const passInp = $('#cloudSyncPass');
+    if (devInp || passInp) {
+      lastKnownSyncPass = activeSyncPass();
+      const devName = devInp ? devInp.value.trim() : cloudCfg.deviceName;
+      const passVal = passInp ? passInp.value.trim() : cloudCfg.syncPass;
+      if (devName) setLastActor(devName);
+      saveCloudCfg({ deviceName: devName, syncPass: passVal, lastError: '' });
+    }
     if (!cloudConfigured()) {
       showToast('Please enable Auto Server Sync first.');
       return;
     }
-    cloudSync(false, db.sync.dirty ? 'push' : 'pull');
+    cloudSync(false, db.sync.dirty ? 'push' : undefined);
   },
   'open-activity': openActivityModal,
   'notif-filter': val => {
