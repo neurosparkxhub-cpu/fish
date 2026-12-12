@@ -5231,6 +5231,7 @@ let searchQuery = '';
 let selectedCat = '';
 let editingProdId = null;
 let histQuery = '';
+let custQuery = '';
 let histScope = 'today';
 let histPayFilter = '';
 let lastReceipt = null;
@@ -7122,8 +7123,38 @@ function saveProductForm(fromModal) {
 }
 
 /* 3. CUSTOMER CREDIT LEDGER */
+function renderCustomerRows() {
+  const q = String(custQuery || '').trim().toLowerCase();
+  const list = q
+    ? db.c.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q))
+    : db.c;
+  if (!list.length) {
+    return `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">${q ? 'No matching customers found.' : 'No customers added yet.'}</td></tr>`;
+  }
+  return list.map(c => `
+    <tr>
+      <td><b>${esc(c.name)}</b>${c.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.note)}</div>` : ''}</td>
+      <td>${esc(c.phone || '—')}</td>
+      <td style="font-weight:700;color:${(c.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(c.bal || 0)}</td>
+      <td>
+        ${c.addedBy ? `<b>${esc(c.addedBy)}</b>` : ''}
+        <div style="font-size:11px;color:var(--muted)">${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</div>
+      </td>
+      <td>
+        <div class="hstack" style="gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" data-pay-cust="${c.id}">Record Payment</button>
+          <button type="button" class="btn btn-sm" data-ledger-cust="${c.id}">Statement</button>
+          <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash}</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
 function renderCustomersView() {
   const totalDue = sumBy(db.c, c => c.bal || 0);
+  const totalCollected = sumBy(db.custPayments.filter(p => p.kind !== 'Credit'), p => p.amt);
   $('#viewRoot').innerHTML = `
     <div class="page-header">
       <div>
@@ -7154,7 +7185,14 @@ function renderCustomersView() {
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Payments Collected</span>
-        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(sumBy(db.custPayments, p => p.amt))}</div>
+        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(totalCollected)}</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px;padding:12px">
+      <div class="search-wrap" style="max-width:440px">
+        ${ICONS.search}
+        <input id="custLedgerSearch" type="search" placeholder="Search customer by name or phone…" value="${esc(custQuery)}">
       </div>
     </div>
 
@@ -7170,25 +7208,8 @@ function renderCustomersView() {
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
-            ${db.c.map(c => `
-              <tr>
-                <td><b>${esc(c.name)}</b>${c.note ? `<div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.note)}</div>` : ''}</td>
-                <td>${esc(c.phone || '—')}</td>
-                <td style="font-weight:700;color:${(c.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(c.bal || 0)}</td>
-                <td>
-                  ${c.addedBy ? `<b>${esc(c.addedBy)}</b>` : ''}
-                  <div style="font-size:11px;color:var(--muted)">${c.addedAt ? esc(new Date(c.addedAt).toLocaleString()) : '—'}</div>
-                </td>
-                <td>
-                  <div class="hstack" style="gap:6px">
-                    <button type="button" class="btn btn-primary btn-sm" data-pay-cust="${c.id}">Record Payment</button>
-                    <button type="button" class="btn btn-sm" data-ledger-cust="${c.id}">Statement</button>
-                    <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete ${esc(c.name)}">${ICONS.trash}</button>
-                  </div>
-                </td>
-              </tr>
-            `).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">No customers added yet.</td></tr>'}
+          <tbody id="custTableBody">
+            ${renderCustomerRows()}
           </tbody>
         </table>
       </div>
@@ -7221,12 +7242,21 @@ function openCustomerLedgerModal(custId) {
     }
   });
   db.custPayments.filter(p => String(p.cid) === String(cust.id)).forEach(p => {
-    entries.push({
-      date: p.date,
-      desc: `Debit · Payment (${p.method || 'Cash'})${p.note ? ' · ' + p.note : ''}`,
-      amt: +p.amt || 0,
-      kind: 'Debit'
-    });
+    if (p.kind === 'Credit') {
+      entries.push({
+        date: p.date,
+        desc: `Credit · ${p.note || 'Udhaar Added'}`,
+        amt: +p.amt || 0,
+        kind: 'Credit'
+      });
+    } else {
+      entries.push({
+        date: p.date,
+        desc: `Debit · Payment (${p.method || 'Cash'})${p.note ? ' · ' + p.note : ''}`,
+        amt: +p.amt || 0,
+        kind: 'Debit'
+      });
+    }
   });
   entries.sort((a, b) => new Date(b.date) - new Date(a.date));
 
@@ -7235,11 +7265,26 @@ function openCustomerLedgerModal(custId) {
       <h3 class="panel-title">Ledger Statement · ${esc(cust.name)}</h3>
       <div class="summary-box" style="margin-bottom:12px">
         <div class="sum-line"><span>Phone</span><b>${esc(cust.phone || '—')}</b></div>
-        ${cust.note ? `<div class="sum-line"><span>Note</span><b>${esc(cust.note)}</b></div>` : ''}
+        <div class="sum-line"><span>Note</span><b>${esc(cust.note || '—')}</b></div>
         <div class="sum-line"><span>Added Time</span><b>${cust.addedAt ? esc(new Date(cust.addedAt).toLocaleString()) : '—'}</b></div>
         <div class="sum-line total"><span>Current Balance Due</span><b style="color:${(cust.bal || 0) > 0 ? 'var(--bad)' : 'var(--ok)'}">${fmtMoney(cust.bal || 0)}</b></div>
       </div>
-      <div style="max-height:260px;overflow-y:auto;margin-bottom:12px">
+
+      <div class="panel" style="padding:12px;margin-bottom:12px;background:var(--surface-subtle)">
+        <div style="font-size:12px;font-weight:700;margin-bottom:8px">Update Balance (Payment Received / Add Credit)</div>
+        <input type="hidden" id="ledgerAdjKind" value="Debit">
+        <div class="hstack" style="gap:6px;margin-bottom:8px">
+          <button type="button" class="btn btn-primary btn-sm grow" data-ledger-mode="Debit">− Payment Received (Minus)</button>
+          <button type="button" class="btn btn-sm grow" data-ledger-mode="Credit">+ Add Credit / Udhaar</button>
+        </div>
+        <div class="hstack" style="gap:8px;margin-bottom:8px">
+          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})" style="flex:1">
+          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason (e.g., Cash paid, Fish credit)…" style="flex:2">
+        </div>
+        <button type="button" class="btn btn-dark btn-sm" style="width:100%" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
+      </div>
+
+      <div style="max-height:240px;overflow-y:auto;margin-bottom:12px">
         ${entries.map(en => `
           <div class="line-row">
             <div class="line-main" style="cursor:default">
@@ -8452,6 +8497,68 @@ const ACTIONS = {
     );
   },
   'ledger-cust': val => openCustomerLedgerModal(+val),
+  'edit-cust': val => {
+    const cust = db.c.find(c => c.id == val);
+    if (!cust) return;
+    openFormModal(
+      `Edit Customer · ${cust.name}`,
+      [
+        ['name', 'Customer Name', 'text', cust.name || ''],
+        ['phone', 'Phone / WhatsApp Number', 'tel', cust.phone || ''],
+        ['note', 'Note (Details)', 'text', cust.note || '']
+      ],
+      vals => {
+        if (!vals.name) {
+          showToast('Customer name is required.');
+          return false;
+        }
+        cust.name = vals.name.trim();
+        cust.phone = (vals.phone || '').trim();
+        cust.note = (vals.note || '').trim();
+        stampRecord(cust);
+        logActivity('upd', 'Edit Customer', `Updated ${cust.name}`);
+        persist();
+        renderCustomersView();
+        showToast('Customer updated.');
+      },
+      'Save Changes'
+    );
+  },
+  'ledger-mode': val => {
+    const inp = document.getElementById('ledgerAdjKind');
+    if (inp) inp.value = val === 'Credit' ? 'Credit' : 'Debit';
+    document.querySelectorAll('[data-ledger-mode]').forEach(btn => {
+      const active = btn.getAttribute('data-ledger-mode') === (val === 'Credit' ? 'Credit' : 'Debit');
+      btn.classList.toggle('btn-primary', active);
+    });
+  },
+  'ledger-save': val => {
+    const cust = db.c.find(c => c.id == val);
+    if (!cust) return;
+    const kind = (document.getElementById('ledgerAdjKind')?.value === 'Credit') ? 'Credit' : 'Debit';
+    const amt = +(document.getElementById('ledgerAdjAmt')?.value || 0);
+    const note = (document.getElementById('ledgerAdjNote')?.value || '').trim();
+    if (!(amt > 0)) {
+      showToast('Enter a valid amount.');
+      return;
+    }
+    applyCustBalDelta(cust, kind === 'Credit' ? amt : -amt);
+    db.custPayments.push(stampRecord({
+      id: makeUniqueId(),
+      date: new Date().toISOString(),
+      cid: cust.id,
+      cname: cust.name,
+      amt: round2(amt),
+      kind,
+      method: kind === 'Credit' ? 'Credit / Udhaar' : 'Cash',
+      note
+    }));
+    logActivity('upd', kind === 'Credit' ? 'Credit Added' : 'Credit Payment', `${cust.name} ${kind === 'Credit' ? '+' : '−'} ${fmtMoney(amt)}${note ? ' (' + note + ')' : ''}`);
+    persist();
+    renderCustomersView();
+    openCustomerLedgerModal(cust.id);
+    showToast(kind === 'Credit' ? 'Credit / Udhaar added.' : 'Payment recorded.');
+  },
   'wa-cust': val => {
     const cust = db.c.find(c => c.id == val);
     if (!cust) return;
@@ -8890,6 +8997,10 @@ document.addEventListener('input', e => {
     checkoutUi.cid = val;
   } else if (id === 'billCustSearch') {
     renderBillCustDrop(val);
+  } else if (id === 'custLedgerSearch') {
+    custQuery = val;
+    const tb = document.getElementById('custTableBody');
+    if (tb) tb.innerHTML = renderCustomerRows();
   } else if (id === 'histSearch') {
     histQuery = val;
     renderHistoryList();
