@@ -3571,14 +3571,14 @@ function mergeArrayById(col, localArr, remoteArr, tombstones) {
       } else {
         const winner = itemTs > recTimestamp(existing) ? Object.assign({}, item) : Object.assign({}, existing);
         if (col === 'p' && (existing.ops || item.ops)) {
-          const base = (existing.baseStock !== undefined) ? +existing.baseStock : (item.baseStock !== undefined ? +item.baseStock : 0);
+          const base = (winner.baseStock !== undefined) ? +winner.baseStock : (existing.baseStock !== undefined ? +existing.baseStock : (item.baseStock !== undefined ? +item.baseStock : 0));
           const mergedOps = Object.assign({}, existing.ops || {}, item.ops || {});
           winner.baseStock = round2(base);
           winner.ops = mergedOps;
           const sumOps = Object.values(mergedOps).reduce((a, b) => a + (+b || 0), 0);
           winner.stock = round2(winner.baseStock + sumOps);
         } else if (col === 'c' && (existing.ops || item.ops)) {
-          const base = (existing.baseBal !== undefined) ? +existing.baseBal : (item.baseBal !== undefined ? +item.baseBal : 0);
+          const base = (winner.baseBal !== undefined) ? +winner.baseBal : (existing.baseBal !== undefined ? +existing.baseBal : (item.baseBal !== undefined ? +item.baseBal : 0));
           const mergedOps = Object.assign({}, existing.ops || {}, item.ops || {});
           winner.baseBal = round2(base);
           winner.ops = mergedOps;
@@ -5116,18 +5116,10 @@ async function restoreOfflineSnapshot(snapId) {
       showToast('Snapshot not found.');
       return;
     }
-    await createOfflineSnapshot('Auto-Backup Before Restore');
+    createOfflineSnapshot('Auto-Backup Before Restore').catch(() => {});
     try {
-      const incoming = normalizeDb(JSON.parse(snap.data));
-      incoming.tombstones = {};
-      db = mergeDatabases(db, incoming);
-      logActivity('upd', 'Snapshot Merged', `${db.p.length} items, ${db.sales.length} sales`);
-      editingProdId = null;
-      activeTab = 'sell';
-      persist();
-      renderApp();
-      if (cloudConfigured()) cloudPush(false, false);
-      showToast('Snapshot merged safely & synced to server.');
+      mergeBackupIntoDb(JSON.parse(snap.data), 'Snapshot Merged');
+      showToast('Snapshot merged & uploaded to server.');
     } catch (_) {
       showToast('Failed to parse snapshot.');
     }
@@ -7376,7 +7368,7 @@ function renderVaultView() {
         <div style="margin-bottom:6px;color:var(--brand)">${ICONS.upload}</div>
         <b>Click to select a .json backup file</b> or drag and drop it here
       </div>
-      <input id="backupFileInput" type="file" accept=".json,application/json" hidden>
+      <input id="backupFileInput" type="file" accept=".json,application/json,text/plain" hidden>
     </div>
 
     <div class="panel">
@@ -7501,32 +7493,55 @@ function reStampRestoredDb(restored) {
   return restored;
 }
 
+function mergeBackupIntoDb(rawParsed, sourceLabel = 'Backup Merged') {
+  const payload = (rawParsed && typeof rawParsed.data === 'string') ? JSON.parse(rawParsed.data) : rawParsed;
+  const incoming = normalizeDb(payload);
+  incoming.tombstones = {};
+  const nowTs = Date.now();
+  const cols = ['p', 'c', 'custPayments', 'sales', 'buys', 'waste', 'expenses', 'heldBills', 'shifts'];
+  cols.forEach(col => {
+    const existingIds = new Set((db[col] || []).map(x => String(x && x.id)));
+    (incoming[col] || []).forEach(item => {
+      if (!item || item.id === undefined || item.id === null) return;
+      const idStr = String(item.id);
+      if (db.tombstones && db.tombstones[`${col}:${idStr}`]) {
+        delete db.tombstones[`${col}:${idStr}`];
+      }
+      if (!existingIds.has(idStr)) {
+        item.updatedAt = Math.max(recTimestamp(item), nowTs);
+      }
+    });
+  });
+
+  db = mergeDatabases(db, incoming);
+  logActivity('upd', sourceLabel, `${db.p.length} items, ${db.sales.length} sales`);
+  editingProdId = null;
+  activeTab = 'sell';
+  persist();
+  renderApp();
+  if (cloudConfigured()) cloudPush(false, false);
+  return db;
+}
+
 function handleBackupFileObject(file) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const parsed = JSON.parse(reader.result);
+      const raw = JSON.parse(reader.result);
+      const parsed = (raw && typeof raw.data === 'string') ? JSON.parse(raw.data) : raw;
       if (!parsed || typeof parsed !== 'object' || !parsed.s || !Array.isArray(parsed.p) || !Array.isArray(parsed.sales)) {
         throw new Error('Invalid backup structure');
       }
       openConfirmModal(
-        'Merge Backup File',
-        `Merge "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers) into your current data? Existing items and server data will not be replaced or deleted.`,
-        async () => {
-          await createOfflineSnapshot('Auto-Backup Before File Merge');
-          const incoming = normalizeDb(parsed);
-          incoming.tombstones = {};
-          db = mergeDatabases(db, incoming);
-          logActivity('upd', 'Backup Merged', `${db.p.length} items, ${db.sales.length} sales`);
-          editingProdId = null;
-          activeTab = 'sell';
-          persist();
-          renderApp();
-          if (cloudConfigured()) cloudPush(false, false);
-          showToast('Backup merged safely & synced to server.');
+        'Import & Merge Backup',
+        `Import "${file.name}" (${parsed.sales.length} invoices, ${parsed.p.length} items, ${Array.isArray(parsed.c) ? parsed.c.length : 0} customers)? All backup items will be added and uploaded to server without replacing or deleting existing data.`,
+        () => {
+          createOfflineSnapshot('Auto-Backup Before File Merge').catch(() => {});
+          mergeBackupIntoDb(parsed, 'Backup Imported');
+          showToast('Backup imported & uploaded to server.');
         },
-        'Merge Backup'
+        'Import & Upload'
       );
     } catch (_) {
       showToast('Invalid backup JSON file.');
