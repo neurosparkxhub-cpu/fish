@@ -3275,6 +3275,7 @@ html, body {
 </div>
 <div id="modalBackdrop"></div>
 <div id="toastBar" role="status" aria-live="polite"></div>
+<input id="backupFileInput" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
 
 <script>
 const STORAGE_KEY = 'tideline_pos_v1';
@@ -5519,8 +5520,15 @@ async function cloudPull(silent, preloadedRow) {
   }
 }
 
+let filePickerOpen = false;
+let filePickerTimer = null;
+function markFilePickerOpen() {
+  filePickerOpen = true;
+  clearTimeout(filePickerTimer);
+  filePickerTimer = setTimeout(() => { filePickerOpen = false; }, 20000);
+}
 async function cloudSync(silent, force) {
-  if (cloudBusy || !cloudConfigured()) return;
+  if (cloudBusy || filePickerOpen || !cloudConfigured()) return;
   if (!navigator.onLine) { cloudSetStatus('Offline — queued', 'off'); return; }
   cloudBusy = true;
   try {
@@ -7368,7 +7376,6 @@ function renderVaultView() {
         <div style="margin-bottom:6px;color:var(--brand)">${ICONS.upload}</div>
         <b>Click to select a .json backup file</b> or drag and drop it here
       </label>
-      <input id="backupFileInput" type="file" accept=".json,application/json,text/plain,*/*" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0">
     </div>
 
     <div class="panel">
@@ -8364,6 +8371,9 @@ document.addEventListener('pointerdown', e => {
 }, { passive: true });
 
 document.addEventListener('click', e => {
+  if (e.target.closest('#backupDropZone')) {
+    markFilePickerOpen();
+  }
   const toggleBtn = e.target.closest('[data-toggle-menu]');
   if (toggleBtn) {
     e.stopPropagation();
@@ -8515,6 +8525,8 @@ document.addEventListener('change', e => {
   }
 
   if (target.id === 'backupFileInput') {
+    filePickerOpen = false;
+    clearTimeout(filePickerTimer);
     const file = target.files && target.files[0];
     if (file) handleBackupFileObject(file);
     target.value = '';
