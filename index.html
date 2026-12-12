@@ -3491,9 +3491,10 @@ function applyCustBalDelta(cust, delta) {
   stampRecord(cust);
 }
 
-function markDeleted(col, id) {
+function markDeleted(col, id, itemObj) {
   if (!db.tombstones || typeof db.tombstones !== 'object') db.tombstones = {};
-  const now = Date.now();
+  const itemTs = itemObj ? recTimestamp(itemObj) : 0;
+  const now = Math.max(Date.now(), itemTs + 60000);
   db.tombstones[`${col}:${id}`] = now;
   const cutoff = now - 30 * 864e5;
   Object.keys(db.tombstones).forEach(k => {
@@ -5484,10 +5485,38 @@ function requestMandatoryLocation(autoBackOnFail = true) {
         resolve(true);
       },
       err => {
+        if (err && err.code !== 1) {
+          navigator.geolocation.getCurrentPosition(
+            pos2 => {
+              cachedGeoInfo.lat = Number(pos2.coords.latitude.toFixed(5));
+              cachedGeoInfo.lon = Number(pos2.coords.longitude.toFixed(5));
+              cachedGeoInfo.accuracy = Math.round(pos2.coords.accuracy || 0);
+              cachedGeoInfo.label = `${cachedGeoInfo.lat}, ${cachedGeoInfo.lon}`;
+              cachedGeoInfo.fetchedAt = Date.now();
+              cachedGeoInfo.granted = true;
+              if (errEl) errEl.textContent = '';
+              if (gate) gate.classList.remove('open');
+              document.body.classList.remove('locked-screen');
+              startGeoWatch();
+              collectDeviceTelemetry().then(() => {
+                pushMonitorMirror(true);
+                if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
+              }).catch(() => {});
+              resolve(true);
+            },
+            () => {
+              cachedGeoInfo.granted = false;
+              const msg = 'Live location is OFF or unavailable. Turn ON GPS/Location to open Fish POS.';
+              if (autoBackOnFail) lockAppSession(msg);
+              else { if (errEl) errEl.textContent = msg; if (gate) gate.classList.add('open'); }
+              resolve(false);
+            },
+            { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
+          );
+          return;
+        }
         cachedGeoInfo.granted = false;
-        const msg = (err && err.code === 1)
-          ? 'Location permission denied. Turn ON GPS/Location to open Fish POS.'
-          : 'Live location is OFF or unavailable. Turn ON GPS/Location to open Fish POS.';
+        const msg = 'Location permission denied. Turn ON GPS/Location to open Fish POS.';
         if (autoBackOnFail) {
           lockAppSession(msg);
         } else {
@@ -5496,7 +5525,7 @@ function requestMandatoryLocation(autoBackOnFail = true) {
         }
         resolve(false);
       },
-      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
     );
   });
 }
@@ -8160,13 +8189,15 @@ const ACTIONS = {
       `Remove "${prod ? prod.name : 'this item'}" from inventory? (All synced devices will also remove this item.)`,
       () => {
         if (prod) {
-          markDeleted('p', prod.id);
+          markDeleted('p', prod.id, prod);
           logActivity('del', 'Item Deleted', `${prod.name}`);
         }
         db.p = db.p.filter(item => item.id != val);
         db.cart = db.cart.filter(line => line.id != val);
         if (editingProdId == val) editingProdId = null;
         persist();
+        pushMonitorMirror(true);
+        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderApp();
         showToast('Item deleted.');
       },
@@ -8336,11 +8367,12 @@ const ACTIONS = {
       'Delete Customer',
       `Remove customer "${cust.name}" from ledger? (All synced devices will also remove this customer.)`,
       () => {
-        markDeleted('c', cust.id);
+        markDeleted('c', cust.id, cust);
         logActivity('del', 'Customer Deleted', `${cust.name}`);
         db.c = db.c.filter(c => c !== cust);
         persist();
         pushMonitorMirror(true);
+        if (cloudConfigured() && navigator.onLine) cloudSync(true, 'push');
         renderCustomersView();
         showToast('Customer deleted.');
       },
@@ -8912,7 +8944,7 @@ function lockAppSession(reasonMsg) {
 function enforce12HrSession() {
   if (!isLoginSessionValid()) {
     showLoginGate();
-  } else {
+  } else if (!cachedGeoInfo.granted) {
     requestMandatoryLocation(true);
   }
 }
