@@ -3278,6 +3278,18 @@ html, body {
 .cust-opt:hover,.cust-opt.active{background:rgba(37,99,235,.08)}
 .cust-opt small{color:var(--muted,#64748b);font-size:11px}
 
+.cust-page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.cust-page-shell > .page-header,
+.cust-page-shell > .cust-kpi-grid,
+.cust-page-shell > .panel {
+  flex: 0 0 auto;
+}
 .cust-kpi-grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -3285,17 +3297,28 @@ html, body {
   margin-bottom: 8px !important;
 }
 .cust-kpi-grid .kpi-card {
-  padding: 8px 9px !important;
-  border-radius: 10px !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
 }
 .cust-kpi-grid .kpi-label {
-  font-size: 9px !important;
+  font-size: 8.5px !important;
   line-height: 1.15 !important;
   margin-bottom: 2px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cust-kpi-grid .kpi-value {
-  font-size: 13.5px !important;
+  font-size: 12.5px !important;
   line-height: 1.2 !important;
+  margin-top: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ledger-search-wrap {
   position: relative;
@@ -3321,8 +3344,8 @@ html, body {
   background: #f8fafc;
 }
 .cust-scroll-box {
-  max-height: calc(100dvh - 265px);
-  min-height: 260px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -7521,7 +7544,8 @@ function renderProductGrid() {
   const usage = getItemUsageMap();
   const list = db.p.filter(item => {
     const catMatch = !selectedCat || item.cat === selectedCat;
-    const textMatch = !q || (item.name + ' ' + item.cat + ' ' + (item.source || '')).toLowerCase().includes(q);
+    const itemName = String(item.name || '').trim().toLowerCase();
+    const textMatch = !q || itemName.startsWith(q);
     return catMatch && textMatch;
   }).sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0));
 
@@ -7548,7 +7572,6 @@ function renderProductGrid() {
         </div>
         <div class="pos-item-right">
           <div class="pos-item-price">${fmtMoney(item.price)} <small>/${esc(item.unit)}</small></div>
-          <button type="button" class="pos-quick-btn" data-quick-one="${item.id}" title="Quick add 1 ${esc(item.unit)}">+1 ${esc(item.unit)}</button>
         </div>
       </div>
     `;
@@ -8488,7 +8511,8 @@ function renderStockTableRows() {
 
   const q = stockSearch.trim().toLowerCase();
   const filtered = db.p.filter(item => {
-    const textOk = !q || (item.name + ' ' + item.cat + ' ' + (item.source || '')).toLowerCase().includes(q);
+    const itemName = String(item.name || '').trim().toLowerCase();
+    const textOk = !q || itemName.startsWith(q);
     const statusOk = stockFilter === 'all' ||
       (stockFilter === 'low' && item.stock <= db.s.low) ||
       (stockFilter === 'out' && item.stock <= 0);
@@ -8587,7 +8611,7 @@ function saveProductForm(fromModal) {
 function renderCustomerRows() {
   const q = String(custQuery || '').trim().toLowerCase();
   const list = q
-    ? db.c.filter(c => (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q))
+    ? db.c.filter(c => String(c.name || '').trim().toLowerCase().startsWith(q) || (/^[\d+]/.test(q) && String(c.phone || '').trim().toLowerCase().startsWith(q)))
     : db.c;
   if (!list.length) {
     return `<div style="text-align:center;color:var(--muted);padding:28px;font-size:13px">${q ? 'No matching customers found.' : 'No customers added yet.'}</div>`;
@@ -8624,51 +8648,70 @@ function renderCustomerRows() {
 }
 
 function renderCustomersView() {
-  const totalDue = sumBy(db.c, c => c.bal || 0);
-  const totalCollected = sumBy(db.custPayments.filter(p => p.kind !== 'Credit'), p => p.amt);
+  const receivableAmt = round2(sumBy(db.c, c => (+c.bal || 0) > 0 ? (+c.bal || 0) : 0));
+  const receivableCount = db.c.filter(c => (+c.bal || 0) > 0).length;
+  const payableAmt = round2(sumBy(db.c, c => (+c.bal || 0) < 0 ? Math.abs(+c.bal || 0) : 0));
+  const payableCount = db.c.filter(c => (+c.bal || 0) < 0).length;
+  const clearCount = db.c.filter(c => (+c.bal || 0) === 0).length;
+  const totalCollected = round2(sumBy(db.custPayments.filter(p => p.kind !== 'Credit'), p => p.amt));
+
   $('#viewRoot').innerHTML = `
-    <div class="page-header">
-      <div>
-        <h2>Customer Credit Ledger</h2>
-        <p class="page-sub">Track credit balances, account statements, and send reminders.</p>
-      </div>
-      <div class="action-toolbar">
-        <button type="button" class="btn btn-dark" data-add-cust>+ Add Customer</button>
-        <div class="dropdown-wrap">
-          <button type="button" class="btn" data-toggle-menu="custExportMenu">${ICONS.download} Export ▾</button>
-          <div class="dropdown-menu" id="custExportMenu">
-            <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-cust-pdf>${ICONS.file} Customer Statements PDF (.pdf)</button>
-            <button type="button" class="dropdown-item" data-export-cust-csv>${ICONS.download} Credit Ledger CSV (.csv)</button>
+    <div class="cust-page-shell">
+      <div class="page-header" style="margin-bottom:8px">
+        <div>
+          <h2>Customer Credit Ledger</h2>
+          <p class="page-sub">Track credit balances, account statements, and send reminders.</p>
+        </div>
+        <div class="action-toolbar">
+          <button type="button" class="btn btn-dark" data-add-cust>+ Add Customer</button>
+          <div class="dropdown-wrap">
+            <button type="button" class="btn" data-toggle-menu="custExportMenu">${ICONS.download} Export ▾</button>
+            <div class="dropdown-menu" id="custExportMenu">
+              <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
+              <button type="button" class="dropdown-item" data-export-cust-pdf>${ICONS.file} Customer Statements PDF (.pdf)</button>
+              <button type="button" class="dropdown-item" data-export-cust-csv>${ICONS.download} Credit Ledger CSV (.csv)</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="kpi-grid cust-kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Outstanding</span>
-        <div class="kpi-value" style="color:var(--bad)">${fmtMoney(totalDue)}</div>
+      <div class="kpi-grid cust-kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Lene Hain (Due)</span>
+          <div class="kpi-value" style="color:var(--bad)">${fmtMoney(receivableAmt)}</div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Lene Wale Log</span>
+          <div class="kpi-value" style="color:var(--bad)">${receivableCount} People</div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Customers</span>
+          <div class="kpi-value">${db.c.length} (${clearCount} Clear)</div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Dene Hain (Plus)</span>
+          <div class="kpi-value" style="color:var(--ok)">${fmtMoney(payableAmt)}</div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Dene Wale Log</span>
+          <div class="kpi-value" style="color:var(--ok)">${payableCount} People</div>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Total Collected</span>
+          <div class="kpi-value" style="color:var(--brand)">${fmtMoney(totalCollected)}</div>
+        </div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Customers</span>
-        <div class="kpi-value">${db.c.length}</div>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Collected</span>
-        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(totalCollected)}</div>
-      </div>
-    </div>
 
-    <div class="panel" style="margin-bottom:8px;padding:7px 9px">
-      <div class="ledger-search-wrap">
-        ${ICONS.search}
-        <input id="custLedgerSearch" type="search" placeholder="Search customer by name or phone…" value="${esc(custQuery)}">
+      <div class="panel" style="margin-bottom:8px;padding:7px 9px">
+        <div class="ledger-search-wrap">
+          ${ICONS.search}
+          <input id="custLedgerSearch" type="search" placeholder="Search customer by name or phone…" value="${esc(custQuery)}">
+        </div>
       </div>
-    </div>
 
-    <div id="custTableBody" class="cust-scroll-box">
-      ${renderCustomerRows()}
+      <div id="custTableBody" class="cust-scroll-box">
+        ${renderCustomerRows()}
+      </div>
     </div>
   `;
 }
