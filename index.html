@@ -4280,6 +4280,83 @@ html, body {
   }
 }
 
+/* === PAGE REPORT DATE-RANGE MODAL === */
+.rep-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.rep-preset-btn {
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #f8fafc;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+.rep-preset-btn.active {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+.rep-date-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rep-date-field {
+  min-width: 0;
+}
+.rep-date-field label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+.rep-date-field input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #ffffff;
+  color: var(--ink);
+}
+.rep-preview-card {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+.rep-preview-card b {
+  color: var(--ink);
+}
+@media (max-width: 420px) {
+  .rep-preset-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* === POS TERMINAL — LEDGER/STOCK-MATCHED LIST VIEW === */
 .pos-shell {
   display: flex;
@@ -5023,6 +5100,735 @@ function downloadInvoicePdf(sale) {
   showToast(`Saved Invoice-${sale.no}.pdf`);
 }
 
+
+function toLocalYmd(isoOrDate) {
+  const d = new Date(isoOrDate);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function inDateRangeYmd(isoOrDate, fromStr, toStr) {
+  if (!fromStr && !toStr) return true;
+  const ymd = toLocalYmd(isoOrDate);
+  if (!ymd) return false;
+  if (fromStr && ymd < fromStr) return false;
+  if (toStr && ymd > toStr) return false;
+  return true;
+}
+
+function createA4PdfBuilder(reportTitle, rangeLabel) {
+  const safeTxt = str => String(str ?? '')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2022\u00B7]/g, '|')
+    .replace(/\u2192/g, '->')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const pdfEsc = str => safeTxt(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+
+  const charWidth = ch => {
+    if ("ilI.,:;!|'` ".includes(ch)) return 0.28;
+    if ('fjrt()-[]/'.includes(ch)) return 0.34;
+    if ('mwMW@#%&'.includes(ch)) return 0.84;
+    if (ch >= 'A' && ch <= 'Z') return 0.67;
+    if (ch >= '0' && ch <= '9') return 0.56;
+    return 0.52;
+  };
+  const textWidth = (str, size, bold = false) => {
+    const mult = bold ? 1.06 : 1.0;
+    let w = 0;
+    for (const ch of safeTxt(str)) w += charWidth(ch);
+    return w * size * mult;
+  };
+  const fitText = (str, maxWidth, size, bold = false) => {
+    let s = safeTxt(str);
+    if (!s) return '';
+    if (textWidth(s, size, bold) <= maxWidth) return s;
+    while (s.length > 1 && textWidth(s + '..', size, bold) > maxWidth) s = s.slice(0, -1);
+    return s + '..';
+  };
+  const wrapText = (str, maxWidth, size, bold = false, maxLines = 3) => {
+    const words = safeTxt(str).split(' ').filter(Boolean);
+    if (!words.length) return ['-'];
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (textWidth(test, size, bold) <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        cur = textWidth(w, size, bold) > maxWidth ? fitText(w, maxWidth, size, bold) : w;
+        if (lines.length >= maxLines) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+      lines[maxLines - 1] = fitText(lines[maxLines - 1], maxWidth, size, bold);
+    }
+    return lines;
+  };
+
+  const PAGE_W = 595, PAGE_H = 842, ML = 34, MR = 34, CONTENT_W = 527, TOP_Y = 790, BOT_Y = 46;
+  const generatedAt = new Date().toLocaleString();
+  const pages = [];
+  let ops = [];
+  let y = TOP_Y;
+
+  const drawRect = (x, topY, w, h, rgbFill, rgbStroke = null) => {
+    const f = rgbFill ? `${rgbFill} rg` : '';
+    const s = rgbStroke ? `${rgbStroke} RG 0.5 w` : '';
+    const op = rgbFill && rgbStroke ? 'B' : (rgbFill ? 'f' : 'S');
+    ops.push(`q ${f} ${s} ${x.toFixed(2)} ${(topY - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${op} Q`);
+  };
+  const drawLine = (x1, y1, x2, y2, rgb = '0.84 0.87 0.91', lw = 0.6) => {
+    ops.push(`q ${rgb} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q`);
+  };
+  const drawText = (txt, x, baseY, size, bold = false, rgb = '0.06 0.11 0.22') => {
+    ops.push(`BT ${rgb} rg ${bold ? '/F2' : '/F1'} ${size} Tf ${x.toFixed(2)} ${baseY.toFixed(2)} Td (${pdfEsc(txt)}) Tj ET`);
+  };
+  const drawCellText = (txt, colX, colW, baseY, size, align = 'left', bold = false, rgb = '0.10 0.14 0.22', pad = 4) => {
+    const fitted = fitText(txt, colW - pad * 2, size, bold);
+    const tw = textWidth(fitted, size, bold);
+    let tx = colX + pad;
+    if (align === 'right') tx = colX + colW - pad - tw;
+    else if (align === 'center') tx = colX + Math.max(pad, (colW - tw) / 2);
+    drawText(fitted, tx, baseY, size, bold, rgb);
+  };
+
+  const startPage = (isFirst = false) => {
+    if (ops.length) pages.push(ops.join('\n'));
+    ops = [];
+    if (isFirst) {
+      drawRect(0, PAGE_H, PAGE_W, 74, '0.082 0.188 0.361');
+      drawRect(0, PAGE_H - 74, PAGE_W, 3, '0.145 0.388 0.922');
+      drawText((db.s.shop || 'Hamza Fish House').toUpperCase(), ML, PAGE_H - 28, 16, true, '1 1 1');
+      drawText(reportTitle.toUpperCase(), ML, PAGE_H - 45, 9.5, true, '0.88 0.92 0.98');
+      drawText(`Period: ${rangeLabel}`, ML, PAGE_H - 60, 8, false, '0.82 0.88 0.96');
+      const rTxt = `Generated: ${generatedAt}`;
+      drawText(rTxt, PAGE_W - MR - textWidth(rTxt, 8, false), PAGE_H - 28, 8, false, '0.90 0.94 0.99');
+      const devTxt = `By: ${getActorName()}${db.s.phone ? ' | ' + db.s.phone : ''}`;
+      drawText(devTxt, PAGE_W - MR - textWidth(devTxt, 8, false), PAGE_H - 45, 8, false, '0.80 0.86 0.95');
+      y = PAGE_H - 90;
+    } else {
+      drawText(`${db.s.shop || 'Hamza Fish House'} - ${reportTitle}`, ML, PAGE_H - 28, 9, true, '0.082 0.188 0.361');
+      drawText(`Period: ${rangeLabel}`, PAGE_W - MR - textWidth(`Period: ${rangeLabel}`, 8, false), PAGE_H - 28, 8, false, '0.42 0.48 0.56');
+      drawLine(ML, PAGE_H - 36, PAGE_W - MR, PAGE_H - 36, '0.80 0.85 0.92', 0.8);
+      y = PAGE_H - 52;
+    }
+  };
+
+  const ensureSpace = neededH => {
+    if (y - neededH < BOT_Y) startPage(false);
+  };
+
+  const sectionHeader = (num, title) => {
+    ensureSpace(34);
+    drawRect(ML, y, CONTENT_W, 20, '0.93 0.95 0.99', '0.80 0.86 0.95');
+    drawRect(ML, y, 4, 20, '0.145 0.388 0.922');
+    drawText(`${num}. ${title}`, ML + 10, y - 13.5, 9.5, true, '0.082 0.188 0.361');
+    y -= 26;
+  };
+
+  const drawKpiRow = boxes => {
+    const gap = 8;
+    const cols = boxes.length;
+    const boxW = (CONTENT_W - gap * (cols - 1)) / cols;
+    const boxH = 38;
+    ensureSpace(boxH + 8);
+    boxes.forEach((b, i) => {
+      const bx = ML + i * (boxW + gap);
+      drawRect(bx, y, boxW, boxH, '0.97 0.98 1.00', '0.82 0.87 0.94');
+      drawText(fitText(b.label, boxW - 12, 7.2, true), bx + 6, y - 13, 7.2, true, '0.40 0.46 0.55');
+      drawText(fitText(b.val, boxW - 12, 10, true), bx + 6, y - 28, 10, true, b.rgb || '0.06 0.11 0.22');
+    });
+    y -= (boxH + 10);
+  };
+
+  const drawTable = (cols, rows, emptyMsg, totalsRow = null) => {
+    const drawHeader = () => {
+      ensureSpace(26);
+      drawRect(ML, y, CONTENT_W, 19, '0.082 0.188 0.361');
+      let cx = ML;
+      cols.forEach(c => {
+        drawCellText(c.label, cx, c.w, y - 12.5, 7.3, c.align || 'left', true, '1 1 1', 4);
+        cx += c.w;
+      });
+      y -= 19;
+    };
+
+    drawHeader();
+
+    if (!rows.length) {
+      ensureSpace(22);
+      drawRect(ML, y, CONTENT_W, 20, '0.98 0.99 1.00', '0.88 0.91 0.95');
+      drawText(emptyMsg || 'No records found for this date range.', ML + 8, y - 13, 8, false, '0.45 0.50 0.58');
+      y -= 24;
+      return;
+    }
+
+    rows.forEach((row, rIdx) => {
+      const wrappedCols = cols.map((c, cIdx) => {
+        const val = row[cIdx] ?? '';
+        if (c.wrap) return wrapText(val, c.w - 8, 7.3, !!c.bold, c.maxLines || 3);
+        return [fitText(val, c.w - 8, 7.3, !!c.bold)];
+      });
+      const maxLines = Math.max(1, ...wrappedCols.map(a => a.length));
+      const rowH = Math.max(17, maxLines * 10 + 7);
+      if (y - rowH < BOT_Y) {
+        startPage(false);
+        drawHeader();
+      }
+      const bg = rIdx % 2 === 1 ? '0.975 0.983 0.996' : '1 1 1';
+      drawRect(ML, y, CONTENT_W, rowH, bg, '0.90 0.92 0.96');
+      let cx = ML;
+      cols.forEach((c, cIdx) => {
+        const lines = wrappedCols[cIdx];
+        lines.forEach((ln, lIdx) => {
+          const baseY = y - 11.5 - lIdx * 10;
+          const tw = textWidth(ln, 7.3, !!c.bold);
+          let tx = cx + 4;
+          if (c.align === 'right') tx = cx + c.w - 4 - tw;
+          else if (c.align === 'center') tx = cx + Math.max(4, (c.w - tw) / 2);
+          drawText(ln, tx, baseY, 7.3, !!c.bold, c.rgb || '0.10 0.14 0.22');
+        });
+        cx += c.w;
+      });
+      y -= rowH;
+    });
+
+    if (totalsRow) {
+      ensureSpace(20);
+      drawRect(ML, y, CONTENT_W, 18, '0.92 0.95 0.99', '0.74 0.81 0.92');
+      let cx = ML;
+      cols.forEach((c, cIdx) => {
+        drawCellText(totalsRow[cIdx] ?? '', cx, c.w, y - 12, 7.5, c.align || 'left', true, '0.06 0.11 0.22', 4);
+        cx += c.w;
+      });
+      y -= 18;
+    }
+    y -= 10;
+  };
+
+  const finish = filename => {
+    if (ops.length) pages.push(ops.join('\n'));
+    const objects = [];
+    const addObj = body => { objects.push(body); return objects.length; };
+    const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+    const pagesRootId = addObj('');
+    const pageIds = [];
+    const totalPages = pages.length;
+
+    pages.forEach((pageStream, idx) => {
+      const footerLine = `q 0.84 0.87 0.91 RG 0.6 w ${ML} 34 m ${PAGE_W - MR} 34 l S Q`;
+      const fLeft = `BT 0.42 0.48 0.56 rg /F1 7.5 Tf ${ML} 22 Td (${pdfEsc(`${db.s.shop || 'Hamza Fish House'} | ${reportTitle} | ${generatedAt}`)}) Tj ET`;
+      const pNumStr = `Page ${idx + 1} of ${totalPages}`;
+      const fRight = `BT 0.42 0.48 0.56 rg /F2 7.5 Tf ${(PAGE_W - MR - textWidth(pNumStr, 7.5, true)).toFixed(2)} 22 Td (${pdfEsc(pNumStr)}) Tj ET`;
+      const fullStream = pageStream + '\n' + footerLine + '\n' + fLeft + '\n' + fRight;
+      const streamId = addObj(`<< /Length ${fullStream.length} >>\nstream\n${fullStream}\nendstream`);
+      const pageId = addObj(`<< /Type /Page /Parent ${pagesRootId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${streamId} 0 R >>`);
+      pageIds.push(pageId);
+    });
+
+    objects[pagesRootId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+    const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesRootId} 0 R >>`);
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((obj, i) => {
+      offsets.push(pdf.length);
+      pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+    });
+    const xrefPos = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i < offsets.length; i++) {
+      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+    const bytes = new Uint8Array(pdf.length);
+    for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2500);
+  };
+
+  startPage(true);
+  return { sectionHeader, drawKpiRow, drawTable, finish };
+}
+
+function openPageReportModal(pageType) {
+  const titles = {
+    stock: { title: 'Stock & Wastage Report', sub: 'Export complete inventory & wastage log for selected dates.' },
+    cust: { title: 'Customer Credit Ledger Report', sub: 'Export all customer balances & ledger entries for selected dates.' },
+    hist: { title: 'Sales & Invoices Report', sub: 'Export detailed A-to-Z invoices & profit for selected dates.' },
+    rep: { title: 'Business P&L & Expenses Report', sub: 'Export complete profit/loss, top items & expenses for selected dates.' }
+  };
+  const meta = titles[pageType] || titles.hist;
+  const today = getLocalDateStr();
+
+  $('#modalBackdrop').innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true" style="max-width:440px">
+      <div class="stmt-hero" style="margin-bottom:12px">
+        <div style="font-size:10px;font-weight:800;letter-spacing:.08em;color:#93c5fd;text-transform:uppercase">PDF REPORT EXPORT</div>
+        <div style="font-size:16px;font-weight:800;margin-top:2px">${esc(meta.title)}</div>
+        <div style="font-size:11px;color:#cbd5e1;margin-top:2px">${esc(meta.sub)}</div>
+      </div>
+
+      <div class="rep-preset-grid" id="pageRepPresets">
+        <button type="button" class="rep-preset-btn active" data-preset="today">Today</button>
+        <button type="button" class="rep-preset-btn" data-preset="week">Last 7 Days</button>
+        <button type="button" class="rep-preset-btn" data-preset="month">This Month</button>
+        <button type="button" class="rep-preset-btn" data-preset="all">All Time</button>
+      </div>
+
+      <div class="rep-date-grid">
+        <div class="rep-date-field">
+          <label for="pageRepFrom">From Date</label>
+          <input id="pageRepFrom" type="date" value="${today}">
+        </div>
+        <div class="rep-date-field">
+          <label for="pageRepTo">To Date</label>
+          <input id="pageRepTo" type="date" value="${today}">
+        </div>
+      </div>
+
+      <div class="rep-preview-card" id="pageRepPreview"></div>
+
+      <div class="modal-actions" style="display:grid;grid-template-columns:1fr 1.6fr;gap:8px">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="button" class="btn btn-primary" id="pageRepDownloadBtn">${ICONS.file} Download PDF Report</button>
+      </div>
+    </div>
+  `;
+  $('#modalBackdrop').style.display = 'flex';
+
+  const updatePreview = () => {
+    const f = $('#pageRepFrom').value;
+    const t = $('#pageRepTo').value;
+    const box = $('#pageRepPreview');
+    if (!box) return;
+    const rangeTxt = (!f && !t) ? 'All Time' : `${f || 'Start'} to ${t || 'Today'}`;
+    if (pageType === 'stock') {
+      const wList = db.waste.filter(w => inDateRangeYmd(w.date, f, t));
+      const wLoss = round2(sumBy(wList, w => +w.loss || 0));
+      box.innerHTML = `<b>Period:</b> ${esc(rangeTxt)}<br><b>Inventory:</b> ${db.p.length} live items · <b>Wastage in Range:</b> ${wList.length} entries (${fmtMoney(wLoss)})`;
+    } else if (pageType === 'cust') {
+      const txList = db.custPayments.filter(p => inDateRangeYmd(p.date, f, t));
+      const invList = db.sales.filter(s => s.cid && inDateRangeYmd(s.date, f, t));
+      const rec = round2(sumBy(db.c, c => (+c.bal || 0) > 0 ? +c.bal : 0));
+      box.innerHTML = `<b>Period:</b> ${esc(rangeTxt)}<br><b>Customers:</b> ${db.c.length} (Receivable: ${fmtMoney(rec)}) · <b>Entries in Range:</b> ${txList.length + invList.length}`;
+    } else if (pageType === 'hist') {
+      const sList = db.sales.filter(s => inDateRangeYmd(s.date, f, t));
+      const rev = round2(sumBy(sList, s => s.total || 0));
+      const prof = round2(sumBy(sList, s => s.profit || 0));
+      box.innerHTML = `<b>Period:</b> ${esc(rangeTxt)}<br><b>Invoices:</b> ${sList.length} · <b>Total Sales:</b> ${fmtMoney(rev)} · <b>Gross Profit:</b> ${fmtMoney(prof)}`;
+    } else {
+      const sList = db.sales.filter(s => inDateRangeYmd(s.date, f, t));
+      const eList = db.expenses.filter(ex => inDateRangeYmd(ex.date, f, t));
+      const wList = db.waste.filter(w => inDateRangeYmd(w.date, f, t));
+      const rev = round2(sumBy(sList, s => s.total || 0));
+      const kharcha = round2(sumBy(eList, ex => ex.amt || 0) + sumBy(wList, w => w.loss || 0));
+      box.innerHTML = `<b>Period:</b> ${esc(rangeTxt)}<br><b>Sales:</b> ${sList.length} (${fmtMoney(rev)}) · <b>Expenses &amp; Waste:</b> ${eList.length + wList.length} (${fmtMoney(kharcha)})`;
+    }
+  };
+
+  $$('#pageRepPresets .rep-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = btn.dataset.preset;
+      const now = new Date();
+      if (mode === 'today') {
+        $('#pageRepFrom').value = today;
+        $('#pageRepTo').value = today;
+      } else if (mode === 'week') {
+        const d = new Date(now);
+        d.setDate(d.getDate() - 6);
+        $('#pageRepFrom').value = toLocalYmd(d);
+        $('#pageRepTo').value = today;
+      } else if (mode === 'month') {
+        const d = new Date(now.getFullYear(), now.getMonth(), 1);
+        $('#pageRepFrom').value = toLocalYmd(d);
+        $('#pageRepTo').value = today;
+      } else {
+        $('#pageRepFrom').value = '';
+        $('#pageRepTo').value = '';
+      }
+      updatePreview();
+    });
+  });
+
+  $('#pageRepFrom').addEventListener('change', () => {
+    $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+    updatePreview();
+  });
+  $('#pageRepTo').addEventListener('change', () => {
+    $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+    updatePreview();
+  });
+  $('#pageRepDownloadBtn').addEventListener('click', () => {
+    const f = $('#pageRepFrom').value;
+    const t = $('#pageRepTo').value;
+    if (f && t && f > t) {
+      showToast('From Date cannot be after To Date.');
+      return;
+    }
+    closeModal();
+    exportPagePdfReport(pageType, f, t);
+  });
+
+  updatePreview();
+}
+
+function exportPagePdfReport(pageType, fromDate, toDate) {
+  const rangeLabel = (!fromDate && !toDate) ? 'All Time' : `${fromDate || 'Start'} to ${toDate || 'Today'}`;
+  const stamp = getLocalDateStr();
+
+  if (pageType === 'stock') {
+    const pdf = createA4PdfBuilder('Stock & Wastage Valuation Report', rangeLabel);
+    const items = db.p.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const totalBuyVal = round2(sumBy(items, it => (+it.cost || 0) * Math.max(0, +it.stock || 0)));
+    const totalSellVal = round2(sumBy(items, it => (+it.price || 0) * Math.max(0, +it.stock || 0)));
+    const estProfit = round2(totalSellVal - totalBuyVal);
+    const totalKg = round2(sumBy(items.filter(it => it.unit === 'kg'), it => Math.max(0, +it.stock || 0)));
+    const totalPc = round2(sumBy(items.filter(it => it.unit !== 'kg'), it => Math.max(0, +it.stock || 0)));
+    const wasteList = db.waste.filter(w => inDateRangeYmd(w.date, fromDate, toDate)).slice().reverse();
+    const wasteLoss = round2(sumBy(wasteList, w => +w.loss || 0));
+
+    pdf.sectionHeader(1, 'Stock Summary');
+    pdf.drawKpiRow([
+      { label: 'TOTAL ITEMS', val: `${items.length} Items` },
+      { label: 'TOTAL STOCK', val: `${totalKg} kg${totalPc > 0 ? ' + ' + totalPc + ' pc' : ''}` },
+      { label: 'BUYING VALUE', val: fmtMoney(totalBuyVal) },
+      { label: 'SELLING VALUE', val: fmtMoney(totalSellVal), rgb: '0.145 0.388 0.922' },
+      { label: 'WASTAGE LOSS', val: fmtMoney(wasteLoss), rgb: wasteLoss > 0 ? '0.86 0.15 0.15' : '0.02 0.59 0.41' }
+    ]);
+
+    pdf.sectionHeader(2, `Complete Inventory A-to-Z (${items.length} Items)`);
+    pdf.drawTable(
+      [
+        { label: '#', w: 22, align: 'center' },
+        { label: 'Item Name', w: 120, bold: true, wrap: true },
+        { label: 'Category', w: 56 },
+        { label: 'Buy Rate', w: 54, align: 'right' },
+        { label: 'Sell Rate', w: 58, align: 'right' },
+        { label: 'Stock Qty', w: 54, align: 'right', bold: true },
+        { label: 'Buy Value', w: 60, align: 'right' },
+        { label: 'Sell Value', w: 60, align: 'right', bold: true },
+        { label: 'Status', w: 43, align: 'center' }
+      ],
+      items.map((it, idx) => {
+        const q = Math.max(0, +it.stock || 0);
+        const st = q <= 0 ? 'OUT' : (q <= db.s.low ? 'LOW' : 'OK');
+        return [
+          String(idx + 1),
+          it.name + (it.source ? ` (${it.source})` : ''),
+          it.cat || 'General',
+          fmtMoney(it.cost),
+          `${fmtMoney(it.price)}/${it.unit}`,
+          fmtQty(it.unit, it.stock),
+          fmtMoney(round2((+it.cost || 0) * q)),
+          fmtMoney(round2((+it.price || 0) * q)),
+          st
+        ];
+      }),
+      'No inventory items found.',
+      ['', 'GRAND TOTAL', `${items.length} Items`, '', '', `${totalKg}kg`, fmtMoney(totalBuyVal), fmtMoney(totalSellVal), `+${fmtMoney(estProfit)}`]
+    );
+
+    pdf.sectionHeader(3, `Wastage & Spoilage Log (${wasteList.length} Entries)`);
+    pdf.drawTable(
+      [
+        { label: '#', w: 22, align: 'center' },
+        { label: 'Date & Time', w: 108 },
+        { label: 'Item Name', w: 118, bold: true, wrap: true },
+        { label: 'Qty Lost', w: 54, align: 'right' },
+        { label: 'Reason', w: 98, wrap: true },
+        { label: 'By', w: 62 },
+        { label: 'Cost Loss', w: 65, align: 'right', bold: true }
+      ],
+      wasteList.map((w, idx) => [
+        String(idx + 1),
+        new Date(w.date).toLocaleString(),
+        w.name,
+        String(w.qty),
+        w.reason || '-',
+        w.addedBy || '-',
+        fmtMoney(w.loss)
+      ]),
+      'No wastage entries in this date range.',
+      ['', 'TOTAL WASTAGE', '', '', '', '', fmtMoney(wasteLoss)]
+    );
+
+    pdf.finish(`stock-report-${stamp}.pdf`);
+    showToast('Stock PDF Report downloaded.');
+    return;
+  }
+
+  if (pageType === 'cust') {
+    const pdf = createA4PdfBuilder('Customer Credit Ledger Report', rangeLabel);
+    const custs = db.c.slice().sort((a, b) => a.name.localeCompare(b.name));
+    const totalRec = round2(sumBy(custs, c => (+c.bal || 0) > 0 ? +c.bal : 0));
+    const totalPay = round2(sumBy(custs, c => (+c.bal || 0) < 0 ? Math.abs(+c.bal) : 0));
+    const netBal = round2(totalRec - totalPay);
+
+    const txRows = [];
+    db.custPayments.filter(p => inDateRangeYmd(p.date, fromDate, toDate)).forEach(p => {
+      const cust = db.c.find(c => c.id === p.cid);
+      txRows.push({
+        date: p.date,
+        cust: cust ? cust.name : 'Customer',
+        type: p.kind === 'Credit' ? 'Credit (+)' : 'Cash (-)',
+        detail: p.note || (p.kind === 'Credit' ? 'Udhaar Added' : 'Cash Payment'),
+        amt: (p.kind === 'Credit' ? '+' : '-') + fmtMoney(p.amt),
+        sortMs: new Date(p.date).getTime()
+      });
+    });
+    db.sales.filter(s => s.cid && inDateRangeYmd(s.date, fromDate, toDate)).forEach(s => {
+      const itemsTxt = (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)})`).join(', ');
+      txRows.push({
+        date: s.date,
+        cust: s.cust || 'Customer',
+        type: s.due > 0 ? 'Sale (Udhaar)' : 'Sale (Cash)',
+        detail: `#${s.no}: ${itemsTxt || 'Invoice'}`,
+        amt: fmtMoney(s.total) + (s.due > 0 ? ` (Due ${fmtMoney(s.due)})` : ''),
+        sortMs: new Date(s.date).getTime()
+      });
+    });
+    txRows.sort((a, b) => b.sortMs - a.sortMs);
+
+    const periodCollected = round2(sumBy(db.custPayments.filter(p => p.kind !== 'Credit' && inDateRangeYmd(p.date, fromDate, toDate)), p => p.amt));
+    const periodCredit = round2(sumBy(db.custPayments.filter(p => p.kind === 'Credit' && inDateRangeYmd(p.date, fromDate, toDate)), p => p.amt));
+
+    pdf.sectionHeader(1, 'Credit Ledger Summary');
+    pdf.drawKpiRow([
+      { label: 'CUSTOMERS', val: `${custs.length} Accounts` },
+      { label: 'TOTAL RECEIVABLE', val: fmtMoney(totalRec), rgb: '0.86 0.15 0.15' },
+      { label: 'TOTAL PAYABLE', val: fmtMoney(totalPay), rgb: '0.02 0.59 0.41' },
+      { label: 'PERIOD CASH IN', val: fmtMoney(periodCollected), rgb: '0.02 0.59 0.41' },
+      { label: 'PERIOD CREDIT', val: fmtMoney(periodCredit), rgb: '0.145 0.388 0.922' }
+    ]);
+
+    pdf.sectionHeader(2, `All Customer Accounts A-to-Z (${custs.length})`);
+    pdf.drawTable(
+      [
+        { label: '#', w: 24, align: 'center' },
+        { label: 'Customer Name', w: 130, bold: true, wrap: true },
+        { label: 'Phone', w: 86 },
+        { label: 'Note', w: 112, wrap: true },
+        { label: 'Added Date', w: 78 },
+        { label: 'Current Balance', w: 97, align: 'right', bold: true }
+      ],
+      custs.map((c, idx) => {
+        const b = +c.bal || 0;
+        const bTxt = b > 0 ? `Due ${fmtMoney(b)}` : (b < 0 ? `Plus ${fmtMoney(Math.abs(b))}` : 'Clear (0)');
+        return [
+          String(idx + 1),
+          c.name,
+          c.phone || '-',
+          c.note || '-',
+          c.addedAt ? new Date(c.addedAt).toLocaleDateString() : '-',
+          bTxt
+        ];
+      }),
+      'No customers found.',
+      ['', 'NET BALANCE', '', `${custs.length} Accounts`, '', fmtMoney(netBal)]
+    );
+
+    pdf.sectionHeader(3, `Ledger Entries & Purchases in Period (${txRows.length})`);
+    pdf.drawTable(
+      [
+        { label: 'Date & Time', w: 96 },
+        { label: 'Customer', w: 92, bold: true, wrap: true },
+        { label: 'Type', w: 68 },
+        { label: 'Details / Items Bought', w: 186, wrap: true, maxLines: 3 },
+        { label: 'Amount', w: 85, align: 'right', bold: true }
+      ],
+      txRows.map(r => [
+        new Date(r.date).toLocaleString(),
+        r.cust,
+        r.type,
+        r.detail,
+        r.amt
+      ]),
+      'No ledger transactions or purchases in this date range.'
+    );
+
+    pdf.finish(`credit-ledger-report-${stamp}.pdf`);
+    showToast('Credit Ledger PDF Report downloaded.');
+    return;
+  }
+
+  if (pageType === 'hist') {
+    const pdf = createA4PdfBuilder('Sales & Invoices Report', rangeLabel);
+    const sales = db.sales.filter(s => inDateRangeYmd(s.date, fromDate, toDate)).slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+    const sumRev = round2(sumBy(sales, s => s.total || 0));
+    const sumPaid = round2(sumBy(sales, s => Math.min(s.paid || 0, s.total || 0)));
+    const sumDue = round2(sumBy(sales, s => s.due || 0));
+    const sumProf = round2(sumBy(sales, s => s.profit || 0));
+    const sumDisc = round2(sumBy(sales, s => s.disc || 0));
+
+    pdf.sectionHeader(1, 'Sales Summary');
+    pdf.drawKpiRow([
+      { label: 'INVOICES', val: `${sales.length} Bills` },
+      { label: 'TOTAL SALES', val: fmtMoney(sumRev) },
+      { label: 'COLLECTED', val: fmtMoney(sumPaid), rgb: '0.02 0.59 0.41' },
+      { label: 'CREDIT DUE', val: fmtMoney(sumDue), rgb: sumDue > 0 ? '0.86 0.15 0.15' : '0.02 0.59 0.41' },
+      { label: 'GROSS PROFIT', val: fmtMoney(sumProf), rgb: '0.145 0.388 0.922' }
+    ]);
+
+    pdf.sectionHeader(2, `Complete Invoices A-to-Z (${sales.length} Bills)`);
+    pdf.drawTable(
+      [
+        { label: '#Inv', w: 34, align: 'center', bold: true },
+        { label: 'Date & Time', w: 86 },
+        { label: 'Customer', w: 74, bold: true, wrap: true },
+        { label: 'Pay', w: 40, align: 'center' },
+        { label: 'Items Bought', w: 135, wrap: true, maxLines: 3 },
+        { label: 'Total', w: 54, align: 'right', bold: true },
+        { label: 'Paid', w: 52, align: 'right' },
+        { label: 'Due', w: 52, align: 'right' }
+      ],
+      sales.map(s => [
+        `#${s.no}`,
+        new Date(s.date).toLocaleString(),
+        s.cust || 'Walk-in',
+        s.pay || 'Cash',
+        (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)})`).join(', ') || '-',
+        fmtMoney(s.total),
+        fmtMoney(s.paid),
+        fmtMoney(s.due || 0)
+      ]),
+      'No invoices found in this date range.',
+      ['', 'GRAND TOTAL', `${sales.length} Bills`, '', `Disc: ${fmtMoney(sumDisc)}`, fmtMoney(sumRev), fmtMoney(sumPaid), fmtMoney(sumDue)]
+    );
+
+    pdf.finish(`sales-report-${stamp}.pdf`);
+    showToast('Sales PDF Report downloaded.');
+    return;
+  }
+
+  // pageType === 'rep'
+  const pdf = createA4PdfBuilder('Business Profit, Loss & Expense Report', rangeLabel);
+  const sales = db.sales.filter(s => inDateRangeYmd(s.date, fromDate, toDate));
+  const exps = db.expenses.filter(ex => inDateRangeYmd(ex.date, fromDate, toDate));
+  const waste = db.waste.filter(w => inDateRangeYmd(w.date, fromDate, toDate));
+  const colls = db.custPayments.filter(p => p.kind !== 'Credit' && inDateRangeYmd(p.date, fromDate, toDate));
+
+  const rev = round2(sumBy(sales, s => s.total || 0));
+  const salesPaid = round2(sumBy(sales, s => Math.min(s.paid || 0, s.total || 0)));
+  const collAmt = round2(sumBy(colls, p => p.amt || 0));
+  const totalReceived = round2(salesPaid + collAmt);
+  const dueAmt = round2(sumBy(sales, s => s.due || 0));
+  const cogs = round2(sumBy(sales, s => Math.max(0, (s.total || 0) - (s.profit || 0))));
+  const grossProf = round2(sumBy(sales, s => s.profit || 0));
+  const expTotal = round2(sumBy(exps, ex => ex.amt || 0));
+  const wasteTotal = round2(sumBy(waste, w => w.loss || 0));
+  const kharcha = round2(expTotal + wasteTotal);
+  const netWithDue = round2(grossProf - kharcha);
+  const netCash = round2(netWithDue - dueAmt);
+
+  pdf.sectionHeader(1, 'Profit & Loss Summary');
+  pdf.drawKpiRow([
+    { label: 'TOTAL SALES', val: fmtMoney(rev) },
+    { label: 'CASH RECEIVED', val: fmtMoney(totalReceived), rgb: '0.02 0.59 0.41' },
+    { label: 'PERIOD DUE', val: fmtMoney(dueAmt), rgb: dueAmt > 0 ? '0.86 0.15 0.15' : '0.02 0.59 0.41' },
+    { label: 'EXPENSE + WASTE', val: fmtMoney(kharcha), rgb: '0.86 0.15 0.15' },
+    { label: 'NET CASH PROFIT', val: fmtMoney(netCash), rgb: netCash >= 0 ? '0.02 0.59 0.41' : '0.86 0.15 0.15' }
+  ]);
+
+  pdf.sectionHeader(2, 'Complete P&L & Payment Breakdown');
+  pdf.drawTable(
+    [
+      { label: 'Financial Metric', w: 327, bold: true },
+      { label: 'Details', w: 100 },
+      { label: 'Amount', w: 100, align: 'right', bold: true }
+    ],
+    [
+      ['Total Sales Revenue', `${sales.length} Invoices`, fmtMoney(rev)],
+      ['Item Cost (COGS)', 'Cost of goods', fmtMoney(cogs)],
+      ['Gross Profit', 'Before expenses', fmtMoney(grossProf)],
+      ['Cash Sales Collected', 'Direct bill cash', fmtMoney(salesPaid)],
+      ['Credit Ledger Collections', `${colls.length} Payments`, fmtMoney(collAmt)],
+      ['Total Amount Received', 'Cash + Collections', fmtMoney(totalReceived)],
+      ['Outstanding Credit Due', 'Unpaid bills', fmtMoney(dueAmt)],
+      ['Daily Expenses (Kharcha)', `${exps.length} Entries`, fmtMoney(expTotal)],
+      ['Stock Wastage Loss', `${waste.length} Entries`, fmtMoney(wasteTotal)],
+      ['Net Profit / Loss (Cash Basis)', 'After Kharcha & Due', fmtMoney(netCash)],
+      ['Projected Net (If Due Collected)', 'Gross - Kharcha', fmtMoney(netWithDue)]
+    ],
+    'No financial data.'
+  );
+
+  const itemMap = {};
+  sales.forEach(s => (s.items || []).forEach(it => {
+    if (!itemMap[it.name]) itemMap[it.name] = { qty: 0, amt: 0, unit: it.unit || 'kg' };
+    itemMap[it.name].qty = round2(itemMap[it.name].qty + (+it.qty || 0));
+    itemMap[it.name].amt = round2(itemMap[it.name].amt + (+it.amt || 0));
+  }));
+  const topList = Object.entries(itemMap).sort((a, b) => b[1].amt - a[1].amt);
+
+  pdf.sectionHeader(3, `Items Sold Breakdown (${topList.length} Items)`);
+  pdf.drawTable(
+    [
+      { label: '#', w: 26, align: 'center' },
+      { label: 'Item Name', w: 281, bold: true, wrap: true },
+      { label: 'Qty Sold', w: 100, align: 'right' },
+      { label: 'Revenue', w: 120, align: 'right', bold: true }
+    ],
+    topList.map(([name, info], idx) => [
+      String(idx + 1),
+      name,
+      fmtQty(info.unit, info.qty),
+      fmtMoney(info.amt)
+    ]),
+    'No items sold in this date range.'
+  );
+
+  const combinedKharcha = [
+    ...exps.map(ex => ({ date: ex.date, cat: ex.cat || 'Expense', note: ex.note || '-', by: ex.addedBy || '-', amt: ex.amt || 0 })),
+    ...waste.map(w => ({ date: w.date, cat: 'Wastage', note: `${w.name} (${w.qty}) - ${w.reason || 'Spoilage'}`, by: w.addedBy || '-', amt: w.loss || 0 }))
+  ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  pdf.sectionHeader(4, `Expenses & Wastage A-to-Z (${combinedKharcha.length} Entries)`);
+  pdf.drawTable(
+    [
+      { label: '#', w: 24, align: 'center' },
+      { label: 'Date & Time', w: 104 },
+      { label: 'Category', w: 74 },
+      { label: 'Note / Reason', w: 185, wrap: true },
+      { label: 'By', w: 68 },
+      { label: 'Amount', w: 72, align: 'right', bold: true }
+    ],
+    combinedKharcha.map((k, idx) => [
+      String(idx + 1),
+      new Date(k.date).toLocaleString(),
+      k.cat,
+      k.note,
+      k.by,
+      fmtMoney(k.amt)
+    ]),
+    'No expenses or wastage in this date range.',
+    ['', 'TOTAL KHARCHA', '', '', '', fmtMoney(kharcha)]
+  );
+
+  pdf.finish(`business-report-${stamp}.pdf`);
+  showToast('Business PDF Report downloaded.');
+}
 
 function downloadStockPdf() {
   const safeTxt = str => String(str ?? '')
@@ -8948,14 +9754,7 @@ function renderStockView() {
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-open-add-prod>+ Add Item</button>
-        <div class="dropdown-wrap">
-          <button type="button" class="btn" data-toggle-menu="stockExportMenu">${ICONS.download} Export ▾</button>
-          <div class="dropdown-menu" id="stockExportMenu">
-            <button type="button" class="dropdown-item" data-export-stock-pdf>${ICONS.file} Stock Report PDF (.pdf)</button>
-            <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-inv-csv>${ICONS.download} Inventory CSV (.csv)</button>
-          </div>
-        </div>
+        <button type="button" class="btn btn-primary" data-open-page-report="stock">${ICONS.file} Report</button>
       </div>
     </div>
   `;
@@ -9194,14 +9993,7 @@ function renderCustomersView() {
         </div>
         <div class="action-toolbar">
           <button type="button" class="btn btn-dark" data-add-cust>+ Add Customer</button>
-          <div class="dropdown-wrap">
-            <button type="button" class="btn" data-toggle-menu="custExportMenu">${ICONS.download} Export ▾</button>
-            <div class="dropdown-menu" id="custExportMenu">
-              <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-              <button type="button" class="dropdown-item" data-export-cust-pdf>${ICONS.file} Customer Statements PDF (.pdf)</button>
-              <button type="button" class="dropdown-item" data-export-cust-csv>${ICONS.download} Credit Ledger CSV (.csv)</button>
-            </div>
-          </div>
+          <button type="button" class="btn btn-primary" data-open-page-report="cust">${ICONS.file} Report</button>
         </div>
       </div>
 
@@ -9487,14 +10279,7 @@ function renderHistoryView() {
         </div>
         <div class="action-toolbar">
           <button type="button" class="btn btn-primary" data-open-day-report title="Sales &amp; Profit Report (Date Range)">${ICONS.file} Sales Report</button>
-          <div class="dropdown-wrap">
-            <button type="button" class="btn" data-toggle-menu="histExportMenu">${ICONS.download} Export ▾</button>
-            <div class="dropdown-menu" id="histExportMenu">
-              <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-              <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} Full System PDF (.pdf)</button>
-              <button type="button" class="dropdown-item" data-export-csv>${ICONS.download} Sales CSV (.csv)</button>
-            </div>
-          </div>
+          <button type="button" class="btn btn-primary" data-open-page-report="hist">${ICONS.file} Report</button>
         </div>
       </div>
 
@@ -9689,13 +10474,7 @@ function renderReportsView() {
         <div class="action-toolbar">
           <button type="button" class="btn btn-primary" data-open-day-report title="Sales &amp; Profit Report (Date Range)">${ICONS.file} Date Report</button>
           <button type="button" class="btn btn-dark" data-add-expense>+ Expense</button>
-          <div class="dropdown-wrap">
-            <button type="button" class="btn" data-toggle-menu="repExportMenu">${ICONS.download} Export ▾</button>
-            <div class="dropdown-menu" id="repExportMenu">
-              <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-              <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} PDF Business Report (.pdf)</button>
-            </div>
-          </div>
+          <button type="button" class="btn btn-primary" data-open-page-report="rep">${ICONS.file} Report</button>
         </div>
       </div>
 
@@ -11021,6 +11800,7 @@ const ACTIONS = {
     showToast('Credit Ledger CSV exported.');
   },
   'open-day-report': () => openRangeReportModal(getLocalDateStr(), getLocalDateStr()),
+  'open-page-report': val => openPageReportModal(val || 'hist'),
   'pdf-range': val => {
     const [f, t] = String(val || '').split(':');
     downloadRangeSalesPdf(f, t);
