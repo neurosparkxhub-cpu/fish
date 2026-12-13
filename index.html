@@ -4073,7 +4073,7 @@ html, body {
 @media (max-width: 640px) {
   .hist-page-shell .action-toolbar {
     display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     gap: 6px;
   }
@@ -4266,9 +4266,9 @@ html, body {
 @media (max-width: 640px) {
   .rep-page-shell .action-toolbar {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    gap: 5px;
+    gap: 6px;
   }
   .rep-page-shell .action-toolbar .btn,
   .rep-page-shell .action-toolbar .dropdown-wrap,
@@ -4278,6 +4278,21 @@ html, body {
     padding: 0 6px !important;
     font-size: 11px !important;
   }
+}
+
+/* === SINGLE-LINE ALIGNED PAGE SUBTITLES === */
+.page-header > div:first-child {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+.page-header .page-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  font-size: 11.5px !important;
+  line-height: 1.25;
 }
 
 /* === PAGE REPORT DATE-RANGE MODAL === */
@@ -5446,9 +5461,9 @@ function openPageReportModal(pageType) {
     }
   };
 
-  $$('#pageRepPresets .rep-preset-btn').forEach(btn => {
+  document.querySelectorAll('#pageRepPresets .rep-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const mode = btn.dataset.preset;
       const now = new Date();
@@ -5473,11 +5488,11 @@ function openPageReportModal(pageType) {
   });
 
   $('#pageRepFrom').addEventListener('change', () => {
-    $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
     updatePreview();
   });
   $('#pageRepTo').addEventListener('change', () => {
-    $$('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#pageRepPresets .rep-preset-btn').forEach(b => b.classList.remove('active'));
     updatePreview();
   });
   $('#pageRepDownloadBtn').addEventListener('click', () => {
@@ -5487,8 +5502,8 @@ function openPageReportModal(pageType) {
       showToast('From Date cannot be after To Date.');
       return;
     }
-    closeModal();
     exportPagePdfReport(pageType, f, t);
+    closeModal();
   });
 
   updatePreview();
@@ -9750,7 +9765,7 @@ function renderStockView() {
     <div class="page-header">
       <div>
         <h2>Inventory &amp; Stock</h2>
-        <p class="page-sub">Buying cost, selling value, daily rates, and spoilage.</p>
+        <p class="page-sub">Stock cost, selling value, rates &amp; wastage.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-open-add-prod>+ Add Item</button>
@@ -9989,7 +10004,7 @@ function renderCustomersView() {
       <div class="page-header" style="margin-bottom:8px">
         <div>
           <h2>Customer Credit Ledger</h2>
-          <p class="page-sub">Track credit balances, account statements, and send reminders.</p>
+          <p class="page-sub">Credit balances, statements &amp; WhatsApp reminders.</p>
         </div>
         <div class="action-toolbar">
           <button type="button" class="btn btn-dark" data-add-cust>+ Add Customer</button>
@@ -10275,10 +10290,9 @@ function renderHistoryView() {
       <div class="page-header" style="margin-bottom:8px">
         <div>
           <h2>Sales History</h2>
-          <p class="page-sub">Search invoices, track collections &amp; profit, download PDFs, and process refunds.</p>
+          <p class="page-sub">Search invoices, collections, profit &amp; refunds.</p>
         </div>
         <div class="action-toolbar">
-          <button type="button" class="btn btn-primary" data-open-day-report title="Sales &amp; Profit Report (Date Range)">${ICONS.file} Sales Report</button>
           <button type="button" class="btn btn-primary" data-open-page-report="hist">${ICONS.file} Report</button>
         </div>
       </div>
@@ -10469,10 +10483,9 @@ function renderReportsView() {
       <div class="page-header">
         <div>
           <h2>Analytics, Profit &amp; Loss</h2>
-          <p class="page-sub">Sales, received cash, outstanding due, expenses &amp; net profit/loss.</p>
+          <p class="page-sub">Sales, cash received, due, expenses &amp; net profit.</p>
         </div>
         <div class="action-toolbar">
-          <button type="button" class="btn btn-primary" data-open-day-report title="Sales &amp; Profit Report (Date Range)">${ICONS.file} Date Report</button>
           <button type="button" class="btn btn-dark" data-add-expense>+ Expense</button>
           <button type="button" class="btn btn-primary" data-open-page-report="rep">${ICONS.file} Report</button>
         </div>
