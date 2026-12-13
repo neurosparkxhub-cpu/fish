@@ -3832,6 +3832,257 @@ html, body {
 }
 
 
+/* === SALES HISTORY — LEDGER-MATCHED VVIP DESIGN === */
+.hist-page-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.hist-page-shell > .page-header,
+.hist-page-shell > .hist-kpi-grid,
+.hist-page-shell > .hist-search-panel {
+  flex: 0 0 auto;
+}
+.hist-kpi-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 8px !important;
+}
+.hist-kpi-grid .kpi-card {
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+.hist-kpi-grid .kpi-label {
+  font-size: 8.5px !important;
+  line-height: 1.15 !important;
+  margin-bottom: 2px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hist-kpi-grid .kpi-value {
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+  margin-top: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hist-search-panel {
+  margin-bottom: 8px !important;
+  padding: 7px 9px !important;
+}
+.hist-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+.hist-search-row .ledger-search-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hist-filter-selects {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.hist-filter-selects select {
+  height: 35px;
+  min-height: 35px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 26px 0 9px !important;
+  border: 1px solid var(--border-strong);
+  background-color: #f8fafc;
+  color: var(--ink);
+  width: 118px;
+}
+.hist-scroll-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  -webkit-overflow-scrolling: touch;
+}
+.hist-item-row {
+  padding: 7px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  border-left: 3px solid var(--ok);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: background-color 0.12s ease;
+}
+.hist-item-row:last-child { border-bottom: none; }
+.hist-item-row:hover { background: #f8fafc; }
+.hist-item-row.is-due { border-left-color: var(--bad); }
+.hist-item-row.is-credit { border-left-color: var(--warn); }
+.hist-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.hist-row-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+.hist-inv-avatar {
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.hist-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.hist-row-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+.hist-row-sub {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.hist-amt-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+.hist-amt-chip {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: var(--ok);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hist-amt-chip.due {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: var(--bad);
+}
+.hist-amt-sub {
+  font-size: 9.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hist-row-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.hist-meta-mini {
+  font-size: 10px;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.hist-actions-inline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 210px;
+  flex-shrink: 0;
+}
+.hist-actions-inline .btn {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 6px;
+  white-space: nowrap;
+  gap: 3px;
+}
+.hist-actions-inline .btn svg {
+  width: 10px;
+  height: 10px;
+}
+@media (max-width: 640px) {
+  .hist-page-shell .page-header { margin-bottom: 6px; }
+  .hist-search-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hist-filter-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+  }
+  .hist-filter-selects select {
+    width: 100%;
+  }
+  .hist-row-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .hist-actions-inline {
+    width: 100%;
+  }
+}
+
 /* === POS TERMINAL — LEDGER/STOCK-MATCHED LIST VIEW === */
 .pos-shell {
   display: flex;
@@ -9031,46 +9282,48 @@ function openCustomerLedgerModal(custId) {
 /* 4. SALES HISTORY */
 function renderHistoryView() {
   $('#viewRoot').innerHTML = `
-    <div class="page-header">
-      <div>
-        <h2>Sales History</h2>
-        <p class="page-sub">Search invoices, track collections &amp; profit, download PDFs, and process refunds.</p>
-      </div>
-      <div class="action-toolbar">
-        <button type="button" class="btn btn-primary" data-open-day-report>${ICONS.file} Sales &amp; Profit Report (Date Range)</button>
-        <div class="dropdown-wrap">
-          <button type="button" class="btn" data-toggle-menu="histExportMenu">${ICONS.download} Export ▾</button>
-          <div class="dropdown-menu" id="histExportMenu">
-            <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} Full System PDF (.pdf)</button>
-            <button type="button" class="dropdown-item" data-export-csv>${ICONS.download} Sales CSV (.csv)</button>
+    <div class="hist-page-shell">
+      <div class="page-header" style="margin-bottom:8px">
+        <div>
+          <h2>Sales History</h2>
+          <p class="page-sub">Search invoices, track collections &amp; profit, download PDFs, and process refunds.</p>
+        </div>
+        <div class="action-toolbar">
+          <button type="button" class="btn btn-primary" data-open-day-report>${ICONS.file} Sales &amp; Profit Report (Date Range)</button>
+          <div class="dropdown-wrap">
+            <button type="button" class="btn" data-toggle-menu="histExportMenu">${ICONS.download} Export ▾</button>
+            <div class="dropdown-menu" id="histExportMenu">
+              <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
+              <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} Full System PDF (.pdf)</button>
+              <button type="button" class="dropdown-item" data-export-csv>${ICONS.download} Sales CSV (.csv)</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="kpi-grid" id="histKpiGrid"></div>
+      <div class="kpi-grid hist-kpi-grid" id="histKpiGrid"></div>
 
-    <div class="panel">
-      <div class="hist-filter-bar">
-        <div class="field grow" style="margin:0;min-width:200px">
-          <input id="histSearch" type="search" placeholder="Search by invoice #, customer, or fish item…" value="${esc(histQuery)}">
-        </div>
-        <div class="field" style="width:145px;margin:0">
-          <select id="histRange">
-            <option value="today" ${histScope === 'today' ? 'selected' : ''}>Today</option>
-            <option value="week" ${histScope === 'week' ? 'selected' : ''}>Last 7 Days</option>
-            <option value="all" ${histScope === 'all' ? 'selected' : ''}>All Time</option>
-          </select>
-        </div>
-        <div class="field" style="width:155px;margin:0">
-          <select id="histPay">
-            <option value="">All Payments</option>
-            ${['Cash', 'Credit'].map(m => `<option value="${m}" ${histPayFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
-          </select>
+      <div class="panel hist-search-panel">
+        <div class="hist-search-row">
+          <div class="ledger-search-wrap">
+            ${ICONS.search}
+            <input id="histSearch" type="search" placeholder="Search invoice #, customer, or fish item…" value="${esc(histQuery)}">
+          </div>
+          <div class="hist-filter-selects">
+            <select id="histRange">
+              <option value="today" ${histScope === 'today' ? 'selected' : ''}>Today</option>
+              <option value="week" ${histScope === 'week' ? 'selected' : ''}>Last 7 Days</option>
+              <option value="all" ${histScope === 'all' ? 'selected' : ''}>All Time</option>
+            </select>
+            <select id="histPay">
+              <option value="">All Payments</option>
+              ${['Cash', 'Credit'].map(m => `<option value="${m}" ${histPayFilter === m ? 'selected' : ''}>${m}</option>`).join('')}
+            </select>
+          </div>
         </div>
       </div>
-      <div id="historyList"></div>
+
+      <div id="historyList" class="hist-scroll-box"></div>
     </div>
   `;
   renderHistoryList();
@@ -9086,7 +9339,7 @@ function renderHistoryList() {
     const scopeOk = histScope === 'all' ||
       (histScope === 'today' && dt.toDateString() === todayStr) ||
       (histScope === 'week' && dt.getTime() >= weekCutoff);
-    const payOk = !histPayFilter || s.pay === histPayFilter;
+    const payOk = !histPayFilter || histPayFilter === 'all' || s.pay === histPayFilter;
     const itemNames = (s.items || []).map(it => it.name).join(' ').toLowerCase();
     const textOk = !q || String(s.no).toLowerCase().includes(q) || String(s.cust || '').toLowerCase().includes(q) || itemNames.includes(q);
     return scopeOk && payOk && textOk;
@@ -9096,13 +9349,15 @@ function renderHistoryList() {
   const sumPaid = round2(sumBy(matches, s => Math.min(s.paid || 0, s.total || 0)));
   const sumDue = round2(sumBy(matches, s => s.due || 0));
   const sumProfit = round2(sumBy(matches, s => s.profit || 0));
+  const creditCount = matches.filter(s => s.pay === 'Credit' || (s.due || 0) > 0).length;
+  const avgInvoice = matches.length ? round2(sumRevenue / matches.length) : 0;
 
   const kpiGrid = $('#histKpiGrid');
   if (kpiGrid) {
     kpiGrid.innerHTML = `
       <div class="kpi-card">
         <span class="kpi-label">Invoices Found</span>
-        <div class="kpi-value">${matches.length}</div>
+        <div class="kpi-value">${matches.length} (${creditCount} Credit)</div>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Total Sales</span>
@@ -9120,6 +9375,10 @@ function renderHistoryList() {
         <span class="kpi-label">Gross Profit</span>
         <div class="kpi-value" style="color:var(--brand)">${fmtMoney(sumProfit)}</div>
       </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Avg Invoice</span>
+        <div class="kpi-value">${fmtMoney(avgInvoice)}</div>
+      </div>
     `;
   }
 
@@ -9132,31 +9391,35 @@ function renderHistoryList() {
 
   $('#historyList').innerHTML = matches.map(s => {
     const itemsStr = (s.items || []).map(it => `${it.name} (${fmtQty(it.unit, it.qty)})`).join(', ');
+    const rowState = (s.due || 0) > 0 ? 'is-due' : (s.pay === 'Credit' ? 'is-credit' : '');
+    const amtClass = (s.due || 0) > 0 ? 'due' : '';
     return `
-      <div class="hist-card">
-        <div class="hist-card-left">
-          <div class="hist-card-top">
-            <span class="inv-pill">#${s.no}</span>
-            <span class="hist-cust">${esc(s.cust)}</span>
-            <span class="pay-badge ${payClass(s.pay)}">${esc(s.pay)}</span>
-            ${s.due > 0 ? `<span class="due-badge">Due ${fmtMoney(s.due)}</span>` : ''}
+      <div class="hist-item-row ${rowState}">
+        <div class="hist-row-main">
+          <div class="hist-row-left">
+            <span class="hist-inv-avatar">#${s.no}</span>
+            <div style="min-width:0;flex:1">
+              <div class="hist-row-title-line">
+                <span class="hist-row-title" title="${esc(s.cust)}">${esc(s.cust)}</span>
+                <span class="pay-badge ${payClass(s.pay)}">${esc(s.pay)}</span>
+                ${s.due > 0 ? `<span class="due-badge">Due ${fmtMoney(s.due)}</span>` : ''}
+              </div>
+              <div class="hist-row-sub" title="${esc(itemsStr)}">${esc(itemsStr || 'No items')}</div>
+            </div>
           </div>
-          <div class="hist-items-preview" title="${esc(itemsStr)}">${esc(itemsStr || 'No items')}</div>
-          <div class="hist-meta">
-            <span>${esc(new Date(s.date).toLocaleString())}</span>
-            <span>${(s.items || []).length} item(s)</span>
-            ${s.updatedBy ? `<span>By: <b>${esc(s.updatedBy)}</b></span>` : ''}
+          <div class="hist-amt-right">
+            <span class="hist-amt-chip ${amtClass}">${fmtMoney(s.total)}</span>
+            <div class="hist-amt-sub">Paid ${fmtMoney(s.paid)}${s.disc > 0 ? ` · Disc ${fmtMoney(s.disc)}` : ''}</div>
           </div>
         </div>
-        <div class="hist-card-right">
-          <div class="hist-amt-box">
-            <div class="hist-total">${fmtMoney(s.total)}</div>
-            <div class="hist-sub-amt">Paid ${fmtMoney(s.paid)}${s.disc > 0 ? ` · Disc ${fmtMoney(s.disc)}` : ''}</div>
+        <div class="hist-row-foot">
+          <div class="hist-meta-mini" title="${esc(new Date(s.date).toLocaleString())}">
+            ${esc(new Date(s.date).toLocaleString())} · ${(s.items || []).length} item(s)${s.updatedBy ? ` · By: ${esc(s.updatedBy)}` : ''}
           </div>
-          <div class="hist-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-view-sale="${s.id}">Receipt</button>
-            <button type="button" class="btn btn-pdf btn-sm" data-pdf-sale="${s.id}" title="Download Invoice PDF">${ICONS.file} PDF</button>
-            <button type="button" class="btn btn-danger btn-sm" data-refund-sale="${s.id}">Refund</button>
+          <div class="hist-actions-inline">
+            <button type="button" class="btn btn-primary" data-view-sale="${s.id}">Receipt</button>
+            <button type="button" class="btn btn-pdf" data-pdf-sale="${s.id}" title="Download Invoice PDF">${ICONS.file} PDF</button>
+            <button type="button" class="btn btn-danger" data-refund-sale="${s.id}">Refund</button>
           </div>
         </div>
       </div>
