@@ -3296,6 +3296,14 @@ html, body {
   gap: 6px !important;
   margin-bottom: 8px !important;
 }
+.cust-kpi-grid .kpi-card[data-cust-tile] {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.cust-kpi-grid .kpi-card[data-cust-tile]:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.14);
+}
 .cust-kpi-grid .kpi-card {
   padding: 6px 8px !important;
   border-radius: 9px !important;
@@ -3449,7 +3457,7 @@ html, body {
 }
 .cust-actions-inline {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   flex: 1;
 }
@@ -3594,7 +3602,7 @@ html, body {
 }
 .stmt-footer-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
 }
 .stmt-footer-grid.no-phone {
@@ -8637,7 +8645,6 @@ function renderCustomerRows() {
           <div class="cust-actions-inline">
             <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Stmt</button>
             <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp} WA</button>
-            <button type="button" class="btn btn-sms btn-sm" data-sms-cust="${c.id}">SMS</button>
             <button type="button" class="btn btn-sm" data-edit-cust="${c.id}">Edit</button>
             <button type="button" class="btn btn-danger btn-sm" data-del-cust="${c.id}" aria-label="Delete">${ICONS.trash}</button>
           </div>
@@ -8676,27 +8683,27 @@ function renderCustomersView() {
       </div>
 
       <div class="kpi-grid cust-kpi-grid">
-        <div class="kpi-card">
-          <span class="kpi-label">Lene Hain (Due)</span>
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="receivable" title="Click to view receivable details">
+          <span class="kpi-label">Total Receivable</span>
           <div class="kpi-value" style="color:var(--bad)">${fmtMoney(receivableAmt)}</div>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Lene Wale Log</span>
-          <div class="kpi-value" style="color:var(--bad)">${receivableCount} People</div>
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="receivable" title="Click to view customers who owe you">
+          <span class="kpi-label">Receivable Accts</span>
+          <div class="kpi-value" style="color:var(--bad)">${receivableCount} Customers</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="all" title="Click to view all customer accounts">
           <span class="kpi-label">Total Customers</span>
           <div class="kpi-value">${db.c.length} (${clearCount} Clear)</div>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Dene Hain (Plus)</span>
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="payable" title="Click to view payable/advance details">
+          <span class="kpi-label">Total Payable (Plus)</span>
           <div class="kpi-value" style="color:var(--ok)">${fmtMoney(payableAmt)}</div>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Dene Wale Log</span>
-          <div class="kpi-value" style="color:var(--ok)">${payableCount} People</div>
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="payable" title="Click to view customers you owe">
+          <span class="kpi-label">Payable Accts</span>
+          <div class="kpi-value" style="color:var(--ok)">${payableCount} Customers</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" role="button" tabindex="0" data-cust-tile="collected" title="Click to view collected payments">
           <span class="kpi-label">Total Collected</span>
           <div class="kpi-value" style="color:var(--brand)">${fmtMoney(totalCollected)}</div>
         </div>
@@ -8714,6 +8721,100 @@ function renderCustomersView() {
       </div>
     </div>
   `;
+}
+
+
+function openCustTileDetailsModal(mode) {
+  let title = 'Customer Details';
+  let subtitle = '';
+  let bodyHtml = '';
+
+  if (mode === 'receivable') {
+    const list = db.c.filter(c => (+c.bal || 0) > 0).sort((a, b) => (+b.bal || 0) - (+a.bal || 0));
+    const total = round2(sumBy(list, c => +c.bal || 0));
+    title = `Receivable Accounts (${list.length})`;
+    subtitle = `Total Receivable Due: ${fmtMoney(total)}`;
+    bodyHtml = list.map((c, idx) => `
+      <div class="stmt-entry">
+        <div style="min-width:0;flex:1">
+          <div style="font-size:13px;font-weight:800;color:var(--ink)">#${idx + 1} · ${esc(c.name)}</div>
+          <div style="font-size:11px;color:var(--muted)">${esc(c.phone || 'No phone')}${c.note ? ' · ' + esc(c.note) : ''}</div>
+        </div>
+        <div class="hstack" style="gap:5px;flex-shrink:0">
+          <span class="stmt-badge credit">${fmtMoney(c.bal)}</span>
+          <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Stmt</button>
+          <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp}</button>
+        </div>
+      </div>
+    `).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No receivable balances right now.</div>';
+  } else if (mode === 'payable') {
+    const list = db.c.filter(c => (+c.bal || 0) < 0).sort((a, b) => (+a.bal || 0) - (+b.bal || 0));
+    const total = round2(sumBy(list, c => Math.abs(+c.bal || 0)));
+    title = `Payable / Advance Accounts (${list.length})`;
+    subtitle = `Total Payable (Plus): ${fmtMoney(total)}`;
+    bodyHtml = list.map((c, idx) => `
+      <div class="stmt-entry">
+        <div style="min-width:0;flex:1">
+          <div style="font-size:13px;font-weight:800;color:var(--ink)">#${idx + 1} · ${esc(c.name)}</div>
+          <div style="font-size:11px;color:var(--muted)">${esc(c.phone || 'No phone')}${c.note ? ' · ' + esc(c.note) : ''}</div>
+        </div>
+        <div class="hstack" style="gap:5px;flex-shrink:0">
+          <span class="stmt-badge debit">+ ${fmtMoney(Math.abs(c.bal))}</span>
+          <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Stmt</button>
+          <button type="button" class="btn btn-wa btn-sm" data-wa-cust="${c.id}">${ICONS.whatsapp}</button>
+        </div>
+      </div>
+    `).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No payable / advance balances right now.</div>';
+  } else if (mode === 'collected') {
+    const list = db.custPayments.filter(p => p.kind !== 'Credit').slice().sort((a, b) => new Date(b.date) - new Date(a.date));
+    const total = round2(sumBy(list, p => +p.amt || 0));
+    title = `Payments Collected (${list.length})`;
+    subtitle = `Total Collected: ${fmtMoney(total)}`;
+    bodyHtml = list.slice(0, 60).map((p, idx) => `
+      <div class="stmt-entry">
+        <div style="min-width:0;flex:1">
+          <div style="font-size:13px;font-weight:800;color:var(--ink)">#${idx + 1} · ${esc(p.cname || 'Customer')}</div>
+          <div style="font-size:11px;color:var(--muted)">${esc(new Date(p.date).toLocaleString())} · ${esc(p.method || 'Cash')}${p.note ? ' · ' + esc(p.note) : ''}</div>
+        </div>
+        <span class="stmt-badge debit">${fmtMoney(p.amt)}</span>
+      </div>
+    `).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No payments collected yet.</div>';
+  } else {
+    const list = db.c.slice().sort((a, b) => Math.abs(+b.bal || 0) - Math.abs(+a.bal || 0));
+    title = `All Customer Accounts (${list.length})`;
+    subtitle = `Clear: ${list.filter(c => (+c.bal || 0) === 0).length} · Receivable: ${list.filter(c => (+c.bal || 0) > 0).length} · Payable: ${list.filter(c => (+c.bal || 0) < 0).length}`;
+    bodyHtml = list.map((c, idx) => {
+      const b = +c.bal || 0;
+      const badgeCls = b > 0 ? 'credit' : 'debit';
+      const badgeTxt = b > 0 ? `Due ${fmtMoney(b)}` : (b < 0 ? `Plus ${fmtMoney(Math.abs(b))}` : 'Clear');
+      return `
+        <div class="stmt-entry">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13px;font-weight:800;color:var(--ink)">#${idx + 1} · ${esc(c.name)}</div>
+            <div style="font-size:11px;color:var(--muted)">${esc(c.phone || 'No phone')}${c.note ? ' · ' + esc(c.note) : ''}</div>
+          </div>
+          <div class="hstack" style="gap:5px;flex-shrink:0">
+            <span class="stmt-badge ${badgeCls}">${badgeTxt}</span>
+            <button type="button" class="btn btn-primary btn-sm" data-ledger-cust="${c.id}">Stmt</button>
+          </div>
+        </div>
+      `;
+    }).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">No customers added yet.</div>';
+  }
+
+  $('#modalBackdrop').innerHTML = `
+    <div class="modal-box" role="dialog" aria-modal="true" style="max-width:480px">
+      <div class="hstack" style="justify-content:space-between;margin-bottom:4px">
+        <h3 class="panel-title" style="margin:0">${esc(title)}</h3>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--brand);margin-bottom:10px">${esc(subtitle)}</div>
+      <div style="max-height:340px;overflow-y:auto;margin-bottom:12px;padding-right:2px">
+        ${bodyHtml}
+      </div>
+      <button type="button" class="btn btn-dark" style="width:100%" data-close>Close</button>
+    </div>
+  `;
+  $('#modalBackdrop').style.display = 'flex';
 }
 
 function openCustomerLedgerModal(custId) {
@@ -8813,7 +8914,6 @@ function openCustomerLedgerModal(custId) {
 
       <div class="stmt-footer-grid ${cust.phone ? '' : 'no-phone'}">
         ${cust.phone ? `<button type="button" class="btn btn-wa btn-sm" data-wa-cust="${cust.id}">${ICONS.whatsapp} WhatsApp</button>` : ''}
-        ${cust.phone ? `<button type="button" class="btn btn-sms btn-sm" data-sms-cust="${cust.id}">SMS</button>` : ''}
         <button type="button" class="btn btn-sm" data-close>Close</button>
       </div>
     </div>
@@ -10107,10 +10207,19 @@ const ACTIONS = {
     openCustomerLedgerModal(cust.id);
     showToast(kind === 'Credit' ? 'Credit / Udhaar added.' : 'Payment recorded.');
   },
+  'cust-tile': val => openCustTileDetailsModal(val),
   'wa-cust': val => {
     const cust = db.c.find(c => c.id == val);
     if (!cust) return;
-    const msg = `Dear ${cust.name}, this is a polite reminder from ${db.s.shop}. Your current balance due is ${fmtMoney(cust.bal || 0)}. Kindly settle at your earliest convenience. Thank you!`;
+    const bal = round2(+cust.bal || 0);
+    let msg = '';
+    if (bal > 0) {
+      msg = `Dear ${cust.name}, this is a polite reminder from ${db.s.shop}. Your pending balance due is ${fmtMoney(bal)}. Kindly pay at your earliest convenience. Thank you!`;
+    } else if (bal < 0) {
+      msg = `Dear ${cust.name}, update from ${db.s.shop}: You have an advance (plus) balance of ${fmtMoney(Math.abs(bal))} in your account with us. Thank you for your business!`;
+    } else {
+      msg = `Dear ${cust.name}, update from ${db.s.shop}: Your account balance is currently clear (${fmtMoney(0)}). Thank you for your business!`;
+    }
     openWhatsAppChat(cust.phone, msg);
   },
   'sms-cust': val => {
@@ -10501,7 +10610,7 @@ document.addEventListener('click', e => {
     return;
   }
 
-  const actionEl = e.target.closest('button,[data-edit-line],[data-add],[data-import-json]');
+  const actionEl = e.target.closest('button,[data-edit-line],[data-add],[data-import-json],[data-cust-tile]');
   if (!actionEl) return;
 
   for (const attr of actionEl.attributes) {
