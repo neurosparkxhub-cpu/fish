@@ -3598,6 +3598,254 @@ html, body {
 .inv-count-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;margin-left:6px}
 .pay-seg-btn{font-weight:700;font-size:12.5px;padding:10px 6px}
 
+
+/* === PROFESSIONAL STOCK & VALUATION PAGE === */
+.stock-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.stock-kpi-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #e2e8f0;
+  border-top: 3px solid #2563eb;
+  border-radius: 13px;
+  padding: 13px 15px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  min-width: 0;
+}
+.stock-kpi-card.buy { border-top-color: #0f3a60; }
+.stock-kpi-card.sell { border-top-color: #059669; }
+.stock-kpi-card.profit { border-top-color: #4f46e5; }
+.stock-kpi-card.qty { border-top-color: #d97706; }
+.stock-kpi-lbl {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.stock-kpi-val {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.stock-kpi-sub {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.stock-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.stock-toolbar-row .stock-search-box {
+  flex: 1 1 220px;
+  min-width: 0;
+  position: relative;
+}
+.stock-toolbar-row .stock-search-box svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.stock-toolbar-row .stock-search-box input {
+  width: 100%;
+  padding-left: 33px !important;
+  height: 38px;
+  min-height: 38px;
+}
+.stock-toolbar-row select {
+  height: 38px;
+  min-height: 38px;
+}
+.stock-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  background: #f8faff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.stock-summary-strip b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stock-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #ffffff;
+}
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+.stock-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 10px 10px;
+  border-bottom: 1px solid #cbd5e1;
+  white-space: nowrap;
+}
+.stock-table td {
+  padding: 9px 10px;
+  vertical-align: middle;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 12.5px;
+}
+.stock-table td.num, .stock-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stock-table td.seq, .stock-table th.seq {
+  text-align: center;
+  width: 36px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.stock-table .item-cell {
+  white-space: normal;
+  min-width: 135px;
+  max-width: 210px;
+}
+.stock-table .item-name {
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.stock-table .item-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+.stock-table input.inline-rate {
+  width: 78px;
+  min-height: 30px;
+  height: 30px;
+  padding: 3px 7px;
+  font-size: 12.5px;
+  text-align: right;
+  border-radius: 7px;
+}
+.stock-actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+.stock-mob-list { display: none; }
+.stock-mob-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #059669;
+  border-radius: 12px;
+  padding: 11px 12px;
+  margin-bottom: 9px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+.stock-mob-card.low { border-left-color: #d97706; }
+.stock-mob-card.out { border-left-color: #e11d48; }
+.stock-mob-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.stock-mob-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #eef2f7;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+}
+.stock-mob-metric span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.stock-mob-metric b {
+  font-size: 12.5px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stock-mob-rate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+}
+.stock-mob-rate-row input.inline-rate {
+  width: 96px;
+  min-height: 32px;
+  height: 32px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+}
+.stock-mob-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.stock-mob-actions .btn {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 4px;
+  font-size: 11px;
+  min-height: 30px;
+  justify-content: center;
+}
+@media (max-width: 1080px) {
+  .stock-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 780px) {
+  .stock-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stock-kpi-card { padding: 10px 11px; }
+  .stock-kpi-val { font-size: 15.5px; }
+  .stock-table-wrap { display: none; }
+  .stock-mob-list { display: block; }
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -4166,6 +4414,328 @@ function downloadInvoicePdf(sale) {
   const blob = buildPdfBlob(`${db.s.shop} - Invoice #${sale.no}`, 'Official Receipt', lines);
   downloadFile(`Invoice-${sale.no}.pdf`, blob, 'application/pdf');
   showToast(`Saved Invoice-${sale.no}.pdf`);
+}
+
+
+function downloadStockPdf() {
+  const safeTxt = str => String(str ?? '')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[\u2022\u00B7]/g, '|')
+    .replace(/\u2192/g, '->')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const pdfEsc = str => safeTxt(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+
+  const charWidth = ch => {
+    if ("ilI.,:;!|'` ".includes(ch)) return 0.28;
+    if ('fjrt()-[]/'.includes(ch)) return 0.34;
+    if ('mwMW@#%&'.includes(ch)) return 0.84;
+    if (ch >= 'A' && ch <= 'Z') return 0.67;
+    if (ch >= '0' && ch <= '9') return 0.56;
+    return 0.52;
+  };
+  const textWidth = (str, size, bold = false) => {
+    const mult = bold ? 1.06 : 1.0;
+    let w = 0;
+    for (const ch of safeTxt(str)) w += charWidth(ch);
+    return w * size * mult;
+  };
+  const fitText = (str, maxWidth, size, bold = false) => {
+    let s = safeTxt(str);
+    if (!s) return '';
+    if (textWidth(s, size, bold) <= maxWidth) return s;
+    while (s.length > 1 && textWidth(s + '..', size, bold) > maxWidth) s = s.slice(0, -1);
+    return s + '..';
+  };
+  const wrapText = (str, maxWidth, size, bold = false, maxLines = 2) => {
+    const words = safeTxt(str).split(' ').filter(Boolean);
+    if (!words.length) return ['-'];
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (textWidth(test, size, bold) <= maxWidth) {
+        cur = test;
+      } else {
+        if (cur) lines.push(cur);
+        cur = textWidth(w, size, bold) > maxWidth ? fitText(w, maxWidth, size, bold) : w;
+        if (lines.length >= maxLines) break;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+      lines[maxLines - 1] = fitText(lines[maxLines - 1], maxWidth, size, bold);
+    }
+    return lines;
+  };
+
+  const PAGE_W = 595, PAGE_H = 842, ML = 34, MR = 34, CONTENT_W = 527, TOP_Y = 790, BOT_Y = 46;
+  const generatedAt = new Date().toLocaleString();
+  const pages = [];
+  let ops = [];
+  let y = TOP_Y;
+
+  const drawRect = (x, topY, w, h, rgbFill, rgbStroke = null) => {
+    const f = rgbFill ? `${rgbFill} rg` : '';
+    const s = rgbStroke ? `${rgbStroke} RG 0.5 w` : '';
+    const op = rgbFill && rgbStroke ? 'B' : (rgbFill ? 'f' : 'S');
+    ops.push(`q ${f} ${s} ${x.toFixed(2)} ${(topY - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re ${op} Q`);
+  };
+  const drawLine = (x1, y1, x2, y2, rgb = '0.84 0.87 0.91', lw = 0.6) => {
+    ops.push(`q ${rgb} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S Q`);
+  };
+  const drawText = (txt, x, baseY, size, bold = false, rgb = '0.06 0.11 0.22') => {
+    ops.push(`BT ${rgb} rg ${bold ? '/F2' : '/F1'} ${size} Tf ${x.toFixed(2)} ${baseY.toFixed(2)} Td (${pdfEsc(txt)}) Tj ET`);
+  };
+  const drawCellText = (txt, colX, colW, baseY, size, align = 'left', bold = false, rgb = '0.10 0.14 0.22', pad = 4) => {
+    const fitted = fitText(txt, colW - pad * 2, size, bold);
+    const tw = textWidth(fitted, size, bold);
+    let tx = colX + pad;
+    if (align === 'right') tx = colX + colW - pad - tw;
+    else if (align === 'center') tx = colX + Math.max(pad, (colW - tw) / 2);
+    drawText(fitted, tx, baseY, size, bold, rgb);
+  };
+
+  const startPage = (isFirst = false) => {
+    if (ops.length) pages.push(ops.join('\n'));
+    ops = [];
+    if (isFirst) {
+      drawRect(0, PAGE_H, PAGE_W, 74, '0.082 0.188 0.361');
+      drawRect(0, PAGE_H - 74, PAGE_W, 3, '0.145 0.388 0.922');
+      drawText((db.s.shop || 'Hamza Fish House').toUpperCase(), ML, PAGE_H - 29, 16, true, '1 1 1');
+      drawText('INVENTORY & STOCK VALUATION REPORT', ML, PAGE_H - 46, 9.5, true, '0.88 0.92 0.98');
+      const rTxt = `Timestamp: ${generatedAt}`;
+      drawText(rTxt, PAGE_W - MR - textWidth(rTxt, 8, false), PAGE_H - 29, 8, false, '0.90 0.94 0.99');
+      const devTxt = `Device: ${getActorName()} | ${db.s.phone || ''}`;
+      drawText(devTxt, PAGE_W - MR - textWidth(devTxt, 8, false), PAGE_H - 45, 8, false, '0.80 0.86 0.95');
+      y = PAGE_H - 90;
+    } else {
+      drawText(`${db.s.shop || 'Hamza Fish House'} - Stock & Valuation Report`, ML, PAGE_H - 28, 9, true, '0.082 0.188 0.361');
+      const tTxt = `Timestamp: ${generatedAt}`;
+      drawText(tTxt, PAGE_W - MR - textWidth(tTxt, 7.5, false), PAGE_H - 28, 7.5, false, '0.42 0.48 0.56');
+      drawLine(ML, PAGE_H - 34, PAGE_W - MR, PAGE_H - 34, '0.145 0.388 0.922', 0.8);
+      y = PAGE_H - 50;
+    }
+  };
+  const ensureSpace = needed => { if (y - needed < BOT_Y) startPage(false); };
+
+  const sectionHeader = (num, title) => {
+    ensureSpace(44);
+    y -= 6;
+    drawRect(ML, y, CONTENT_W, 20, '0.93 0.95 0.98');
+    drawRect(ML, y, 3.5, 20, '0.145 0.388 0.922');
+    drawText(`${num}. ${title.toUpperCase()}`, ML + 10, y - 13.5, 9.5, true, '0.082 0.188 0.361');
+    y -= 26;
+  };
+
+  const drawTable = (cols, rows, emptyMsg, totalRow = null) => {
+    const hdrH = 19;
+    const drawHdr = () => {
+      drawRect(ML, y, CONTENT_W, hdrH, '0.082 0.188 0.361');
+      let cx = ML;
+      cols.forEach(col => {
+        drawCellText(col.label, cx, col.w, y - 12.5, 7.5, col.align || 'left', true, '1 1 1', 4);
+        cx += col.w;
+      });
+      y -= hdrH;
+    };
+
+    ensureSpace(hdrH + 22);
+    drawHdr();
+
+    if (!rows.length) {
+      drawRect(ML, y, CONTENT_W, 20, '0.99 0.99 1', '0.89 0.91 0.94');
+      drawText(emptyMsg, ML + 8, y - 13, 8, false, '0.45 0.50 0.58');
+      y -= 24;
+      return;
+    }
+
+    rows.forEach((row, rIdx) => {
+      const wrappedCols = cols.map((col, cIdx) => {
+        if (col.wrap) return wrapText(row[cIdx], col.w - 8, 7.3, Boolean(col.bold), 2);
+        return [fitText(row[cIdx], col.w - 8, 7.3, Boolean(col.bold))];
+      });
+      const maxLines = Math.max(1, ...wrappedCols.map(l => l.length));
+      const rowH = Math.max(17, maxLines * 9.5 + 7);
+      if (y - rowH < BOT_Y) {
+        startPage(false);
+        drawHdr();
+      }
+      drawRect(ML, y, CONTENT_W, rowH, rIdx % 2 === 1 ? '0.972 0.978 0.988' : '1 1 1');
+      drawLine(ML, y - rowH, ML + CONTENT_W, y - rowH, '0.88 0.90 0.93', 0.4);
+      let cx = ML;
+      cols.forEach((col, cIdx) => {
+        wrappedCols[cIdx].forEach((ln, lIdx) => {
+          drawCellText(ln, cx, col.w, y - 11 - lIdx * 9.5, 7.3, col.align || 'left', Boolean(col.bold), col.rgb || '0.10 0.14 0.22', 4);
+        });
+        cx += col.w;
+      });
+      y -= rowH;
+    });
+
+    if (totalRow) {
+      ensureSpace(20);
+      drawRect(ML, y, CONTENT_W, 19, '0.92 0.95 0.99', '0.78 0.83 0.91');
+      let cx = ML;
+      cols.forEach((col, cIdx) => {
+        drawCellText(totalRow[cIdx] || '', cx, col.w, y - 12.5, 7.6, col.align || 'left', true, '0.06 0.11 0.22', 4);
+        cx += col.w;
+      });
+      y -= 21;
+    }
+    y -= 8;
+  };
+
+  startPage(true);
+
+  const items = getSortedStockItems(db.p);
+  const totalBuyVal = round2(sumBy(items, i => (+i.cost || 0) * Math.max(0, +i.stock || 0)));
+  const totalSellVal = round2(sumBy(items, i => (+i.price || 0) * Math.max(0, +i.stock || 0)));
+  const expectedProfit = round2(totalSellVal - totalBuyVal);
+  const marginPct = totalSellVal > 0 ? Math.round((expectedProfit / totalSellVal) * 100) : 0;
+  const totalKg = round2(sumBy(items.filter(i => i.unit !== 'pc'), i => Math.max(0, +i.stock || 0)));
+  const totalPc = round2(sumBy(items.filter(i => i.unit === 'pc'), i => Math.max(0, +i.stock || 0)));
+  const lowCount = items.filter(i => i.stock > 0 && i.stock <= db.s.low).length;
+  const outCount = items.filter(i => i.stock <= 0).length;
+
+  sectionHeader(1, 'Stock Valuation & Summary');
+  const pairs = [
+    ['Total Catalog Items', String(items.length)],
+    ['Total Quantity in Stock', `${totalKg} kg${totalPc > 0 ? ' + ' + totalPc + ' pc' : ''}`],
+    ['Total Buying Value (Cost)', fmtMoney(totalBuyVal)],
+    ['Total Selling Value (Retail)', fmtMoney(totalSellVal)],
+    ['Expected Gross Profit', `${fmtMoney(expectedProfit)} (${marginPct}%)`],
+    ['Low Stock / Out of Stock', `${lowCount} Low | ${outCount} Out`]
+  ];
+  const colW = CONTENT_W / 2 - 4;
+  for (let i = 0; i < pairs.length; i += 2) {
+    ensureSpace(20);
+    for (let c = 0; c < 2; c++) {
+      const pair = pairs[i + c];
+      if (!pair) continue;
+      const x = ML + c * (colW + 8);
+      drawRect(x, y, colW, 18, '0.985 0.990 0.995', '0.89 0.91 0.94');
+      drawText(pair[0], x + 6, y - 12, 8, false, '0.38 0.44 0.53');
+      const vw = textWidth(pair[1], 8.3, true);
+      drawText(pair[1], x + colW - 6 - vw, y - 12, 8.3, true, '0.06 0.11 0.22');
+    }
+    y -= 18;
+  }
+  y -= 8;
+
+  sectionHeader(2, `Detailed Stock Inventory (${items.length} Items)`);
+  drawTable(
+    [
+      { label: '#', w: 22, align: 'center' },
+      { label: 'Item & Source', w: 108, bold: true, wrap: true },
+      { label: 'Category', w: 54 },
+      { label: 'Avg Cost', w: 52, align: 'right' },
+      { label: 'Sell Rate', w: 55, align: 'right' },
+      { label: 'Stock Qty', w: 52, align: 'right', bold: true },
+      { label: 'Buy Value', w: 60, align: 'right' },
+      { label: 'Sell Value', w: 60, align: 'right', bold: true },
+      { label: 'Updated / Time', w: 64, wrap: true }
+    ],
+    items.map((it, idx) => {
+      const qty = Math.max(0, +it.stock || 0);
+      const buyVal = round2((+it.cost || 0) * qty);
+      const sellVal = round2((+it.price || 0) * qty);
+      const srcStr = it.source ? ` (${it.source})` : '';
+      const tsStr = it.addedAt ? new Date(it.addedAt).toLocaleDateString() : '';
+      const byStr = (it.updatedBy || it.addedBy || '-') + (tsStr ? ' ' + tsStr : '');
+      return [
+        String(idx + 1),
+        `${it.name}${srcStr}`,
+        it.cat || 'General',
+        fmtMoney(it.cost),
+        `${fmtMoney(it.price)}/${it.unit}`,
+        fmtQty(it.unit, it.stock),
+        fmtMoney(buyVal),
+        fmtMoney(sellVal),
+        byStr
+      ];
+    }),
+    'No inventory items recorded.',
+    [
+      '',
+      'GRAND TOTAL',
+      `${items.length} Items`,
+      '',
+      '',
+      `${totalKg}kg${totalPc > 0 ? '+' + totalPc + 'pc' : ''}`,
+      fmtMoney(totalBuyVal),
+      fmtMoney(totalSellVal),
+      `+${fmtMoney(expectedProfit)}`
+    ]
+  );
+
+  if (db.waste.length > 0) {
+    const totalWasteLoss = round2(sumBy(db.waste, w => +w.loss || 0));
+    sectionHeader(3, `Stock Wastage & Spoilage Log (${db.waste.length} Entries)`);
+    drawTable(
+      [
+        { label: '#', w: 22, align: 'center' },
+        { label: 'Date & Time', w: 105 },
+        { label: 'Item Name', w: 120, bold: true },
+        { label: 'Qty Lost', w: 55, align: 'right' },
+        { label: 'Reason', w: 95 },
+        { label: 'Recorded By', w: 66 },
+        { label: 'Cost Loss', w: 64, align: 'right', bold: true }
+      ],
+      db.waste.slice().reverse().map((w, idx) => [
+        String(idx + 1),
+        new Date(w.date).toLocaleString(),
+        w.name,
+        String(w.qty),
+        w.reason || '-',
+        w.addedBy || '-',
+        fmtMoney(w.loss)
+      ]),
+      'No wastage recorded.',
+      ['', 'TOTAL WASTAGE LOSS', '', '', '', '', fmtMoney(totalWasteLoss)]
+    );
+  }
+
+  if (ops.length) pages.push(ops.join('\n'));
+
+  const objects = [];
+  const addObj = body => { objects.push(body); return objects.length; };
+  const fontRegularId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const pagesRootId = addObj('');
+  const pageIds = [];
+  const totalPages = pages.length;
+
+  pages.forEach((pageStream, idx) => {
+    const footerLine = `q 0.84 0.87 0.91 RG 0.6 w ${ML} 34 m ${PAGE_W - MR} 34 l S Q`;
+    const fLeft = `BT 0.42 0.48 0.56 rg /F1 7.5 Tf ${ML} 22 Td (${pdfEsc(`${db.s.shop || 'Hamza Fish House'} | Stock Report | ${generatedAt}`)}) Tj ET`;
+    const pNumStr = `Page ${idx + 1} of ${totalPages}`;
+    const fRight = `BT 0.42 0.48 0.56 rg /F2 7.5 Tf ${(PAGE_W - MR - textWidth(pNumStr, 7.5, true)).toFixed(2)} 22 Td (${pdfEsc(pNumStr)}) Tj ET`;
+    const fullStream = `${pageStream}\n${footerLine}\n${fLeft}\n${fRight}`;
+    const contentId = addObj(`<< /Length ${fullStream.length} >>\nstream\n${fullStream}\nendstream`);
+    const pageId = addObj(`<< /Type /Page /Parent ${pagesRootId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`);
+    pageIds.push(pageId);
+  });
+
+  objects[pagesRootId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + ' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesRootId} 0 R >>`);
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((obj, idx) => { offsets.push(pdf.length); pdf += `${idx + 1} 0 obj\n${obj}\nendobj\n`; });
+  const xrefPos = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i < offsets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+
+  const stamp = getLocalDateStr();
+  downloadFile(`stock-inventory-report-${stamp}.pdf`, new Blob([pdf], { type: 'application/pdf' }), 'application/pdf');
+  showToast('Stock Inventory PDF Report downloaded.');
 }
 
 function downloadFullBusinessPdf() {
@@ -7755,14 +8325,35 @@ function openProductModal(prodId) {
 
 }
 
+let stockSortBy = 'seq';
+
+function getSortedStockItems(list) {
+  const arr = (list || []).slice();
+  if (stockSortBy === 'name') {
+    arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  } else if (stockSortBy === 'buyval') {
+    arr.sort((a, b) => ((+b.cost || 0) * Math.max(0, +b.stock || 0)) - ((+a.cost || 0) * Math.max(0, +a.stock || 0)));
+  } else if (stockSortBy === 'sellval') {
+    arr.sort((a, b) => ((+b.price || 0) * Math.max(0, +b.stock || 0)) - ((+a.price || 0) * Math.max(0, +a.stock || 0)));
+  } else if (stockSortBy === 'low') {
+    arr.sort((a, b) => (+a.stock || 0) - (+b.stock || 0));
+  }
+  return arr;
+}
+
 function renderStockView() {
   const lowCount = db.p.filter(i => i.stock > 0 && i.stock <= db.s.low).length;
   const outCount = db.p.filter(i => i.stock <= 0).length;
-  const totalStockVal = round2(sumBy(db.p, i => i.cost * Math.max(0, i.stock)));
+  const totalBuyVal = round2(sumBy(db.p, i => (+i.cost || 0) * Math.max(0, +i.stock || 0)));
+  const totalSellVal = round2(sumBy(db.p, i => (+i.price || 0) * Math.max(0, +i.stock || 0)));
+  const expectedProfit = round2(totalSellVal - totalBuyVal);
+  const marginPct = totalSellVal > 0 ? Math.round((expectedProfit / totalSellVal) * 100) : 0;
+  const totalKg = round2(sumBy(db.p.filter(i => i.unit !== 'pc'), i => Math.max(0, +i.stock || 0)));
+  const totalPc = round2(sumBy(db.p.filter(i => i.unit === 'pc'), i => Math.max(0, +i.stock || 0)));
 
   const subtabsHtml = `
     <div class="subtabs">
-      <button type="button" class="subtab-btn ${stockSubTab === 'items' ? 'active' : ''}" data-stock-tab="items">Items & Rates (${db.p.length})</button>
+      <button type="button" class="subtab-btn ${stockSubTab === 'items' ? 'active' : ''}" data-stock-tab="items">Items &amp; Rates (${db.p.length})</button>
       <button type="button" class="subtab-btn ${stockSubTab === 'waste' ? 'active' : ''}" data-stock-tab="waste">Wastage Log (${db.waste.length})</button>
     </div>
   `;
@@ -7770,16 +8361,17 @@ function renderStockView() {
   const headerBar = `
     <div class="page-header">
       <div>
-        <h2>Inventory & Daily Rates</h2>
-        <p class="page-sub">Manage seafood items, weighted average costs, daily rates, and spoilage.</p>
+        <h2>Inventory &amp; Stock Valuation</h2>
+        <p class="page-sub">Live buying cost, retail selling value, daily rates &amp; stock control.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-open-add-prod>+ Add Item</button>
+        <button type="button" class="btn btn-pdf" data-export-stock-pdf>${ICONS.file} Export Stock PDF</button>
         <div class="dropdown-wrap">
           <button type="button" class="btn" data-toggle-menu="stockExportMenu">${ICONS.download} Export ▾</button>
           <div class="dropdown-menu" id="stockExportMenu">
+            <button type="button" class="dropdown-item" data-export-stock-pdf>${ICONS.file} Stock Report PDF (.pdf)</button>
             <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
-            <button type="button" class="dropdown-item" data-export-pdf>${ICONS.file} PDF Report (.pdf)</button>
             <button type="button" class="dropdown-item" data-export-inv-csv>${ICONS.download} Inventory CSV (.csv)</button>
           </div>
         </div>
@@ -7788,18 +8380,24 @@ function renderStockView() {
   `;
 
   if (stockSubTab === 'waste') {
+    const totalWasteLoss = round2(sumBy(db.waste, w => +w.loss || 0));
     $('#viewRoot').innerHTML = `
       ${headerBar}
       ${subtabsHtml}
       <div class="panel">
+        <div class="stock-summary-strip">
+          <span>Wastage Entries: <b>${db.waste.length}</b></span>
+          <span>Total Wastage Cost Loss: <b style="color:var(--bad)">${fmtMoney(totalWasteLoss)}</b></span>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Date</th><th>Item</th><th>Qty Lost</th><th>Cost Loss</th><th>Reason</th><th>Recorded By</th></tr>
+              <tr><th>#</th><th>Date &amp; Time</th><th>Item</th><th>Qty Lost</th><th>Cost Loss</th><th>Reason</th><th>Recorded By</th></tr>
             </thead>
             <tbody>
-              ${db.waste.slice().reverse().map(w => `
+              ${db.waste.slice().reverse().map((w, idx) => `
                 <tr>
+                  <td><b>${idx + 1}</b></td>
                   <td>${esc(new Date(w.date).toLocaleString())}</td>
                   <td><b>${esc(w.name)}</b></td>
                   <td>${w.qty}</td>
@@ -7807,7 +8405,7 @@ function renderStockView() {
                   <td>${esc(w.reason)}</td>
                   <td>${esc(w.addedBy || '—')}</td>
                 </tr>
-              `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">No wastage recorded yet.</td></tr>'}
+              `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No wastage recorded yet.</td></tr>'}
             </tbody>
           </table>
         </div>
@@ -7819,58 +8417,78 @@ function renderStockView() {
   $('#viewRoot').innerHTML = `
     ${headerBar}
 
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Total Catalog Items</span>
-        <div class="kpi-value">${db.p.length}</div>
+    <div class="stock-kpi-grid">
+      <div class="stock-kpi-card buy">
+        <span class="stock-kpi-lbl">Buying Value (Total Cost)</span>
+        <div class="stock-kpi-val">${fmtMoney(totalBuyVal)}</div>
+        <div class="stock-kpi-sub">Total investment in ${db.p.length} items</div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Stock Value (Cost)</span>
-        <div class="kpi-value">${fmtMoney(totalStockVal)}</div>
+      <div class="stock-kpi-card sell">
+        <span class="stock-kpi-lbl">Selling Value (Retail)</span>
+        <div class="stock-kpi-val" style="color:var(--ok)">${fmtMoney(totalSellVal)}</div>
+        <div class="stock-kpi-sub">At current daily selling rates</div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Low Stock Alerts</span>
-        <div class="kpi-value" style="color:${lowCount > 0 ? 'var(--warn)' : 'var(--ok)'}">${lowCount}</div>
+      <div class="stock-kpi-card profit">
+        <span class="stock-kpi-lbl">Expected Stock Profit</span>
+        <div class="stock-kpi-val" style="color:${expectedProfit >= 0 ? '#1d4ed8' : 'var(--bad)'}">${fmtMoney(expectedProfit)}</div>
+        <div class="stock-kpi-sub">Margin: <b>${marginPct}%</b> (Sell − Buy)</div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Out of Stock</span>
-        <div class="kpi-value" style="color:${outCount > 0 ? 'var(--bad)' : 'var(--ok)'}">${outCount}</div>
+      <div class="stock-kpi-card qty">
+        <span class="stock-kpi-lbl">Total Stock &amp; Alerts</span>
+        <div class="stock-kpi-val">${totalKg} kg${totalPc > 0 ? ` · ${totalPc} pc` : ''}</div>
+        <div class="stock-kpi-sub"><span style="color:${lowCount > 0 ? 'var(--warn)' : 'var(--ok)'}">Low: ${lowCount}</span> · <span style="color:${outCount > 0 ? 'var(--bad)' : 'var(--ok)'}">Out: ${outCount}</span></div>
       </div>
     </div>
 
     ${subtabsHtml}
 
     <div class="panel">
-      <div class="hstack" style="margin-bottom:12px;flex-wrap:wrap">
-        <div class="field grow" style="margin:0;min-width:190px">
-          <input id="stockSearchInput" type="search" placeholder="Filter inventory by name or category…" value="${esc(stockSearch)}">
+      <div class="stock-toolbar-row">
+        <div class="stock-search-box">
+          ${ICONS.search}
+          <input id="stockSearchInput" type="search" placeholder="Search fish, category, or source…" value="${esc(stockSearch)}">
         </div>
-        <div class="field" style="width:170px;margin:0">
-          <select id="stockFilterSelect">
-            <option value="all" ${stockFilter === 'all' ? 'selected' : ''}>All Stock</option>
-            <option value="low" ${stockFilter === 'low' ? 'selected' : ''}>Low Stock (≤ ${db.s.low})</option>
+        <div class="field" style="width:155px;margin:0">
+          <select id="stockFilterSelect" aria-label="Filter stock status">
+            <option value="all" ${stockFilter === 'all' ? 'selected' : ''}>All Stock (${db.p.length})</option>
+            <option value="low" ${stockFilter === 'low' ? 'selected' : ''}>Low (≤ ${db.s.low})</option>
             <option value="out" ${stockFilter === 'out' ? 'selected' : ''}>Out of Stock</option>
           </select>
         </div>
+        <div class="field" style="width:165px;margin:0">
+          <select id="stockSortSelect" aria-label="Sort stock">
+            <option value="seq" ${stockSortBy === 'seq' ? 'selected' : ''}>Order: Sequence</option>
+            <option value="name" ${stockSortBy === 'name' ? 'selected' : ''}>Order: Name A–Z</option>
+            <option value="buyval" ${stockSortBy === 'buyval' ? 'selected' : ''}>Highest Buy Value</option>
+            <option value="sellval" ${stockSortBy === 'sellval' ? 'selected' : ''}>Highest Sell Value</option>
+            <option value="low" ${stockSortBy === 'low' ? 'selected' : ''}>Lowest Stock First</option>
+          </select>
+        </div>
       </div>
-      <div class="table-wrap">
-        <table>
+
+      <div class="stock-summary-strip" id="stockFilteredSummary"></div>
+
+      <div class="stock-table-wrap">
+        <table class="stock-table">
           <thead>
             <tr>
-              <th>Item</th>
+              <th class="seq">#</th>
+              <th>Item &amp; Source</th>
               <th>Category</th>
-              <th>Unit</th>
-              <th>Today's Rate</th>
-              <th>Avg Cost</th>
-              <th>Margin</th>
-              <th>Stock</th>
-              <th>Added By &amp; Date</th>
-              <th>Actions</th>
+              <th class="num">Stock</th>
+              <th class="num">Avg Cost</th>
+              <th class="num">Sell Rate</th>
+              <th class="num">Buy Value</th>
+              <th class="num">Sell Value</th>
+              <th>Updated</th>
+              <th class="num">Actions</th>
             </tr>
           </thead>
           <tbody id="stockTableBody"></tbody>
         </table>
       </div>
+
+      <div class="stock-mob-list" id="stockMobileList"></div>
     </div>
   `;
   renderStockTableRows();
@@ -7878,44 +8496,114 @@ function renderStockView() {
 
 function renderStockTableRows() {
   const tbody = $('#stockTableBody');
-  if (!tbody) return;
+  const mobList = $('#stockMobileList');
+  const sumStrip = $('#stockFilteredSummary');
+  if (!tbody && !mobList) return;
+
   const q = stockSearch.trim().toLowerCase();
-  const filtered = db.p.filter(item => {
-    const textOk = !q || (item.name + ' ' + item.cat).toLowerCase().includes(q);
+  const filtered = getSortedStockItems(db.p.filter(item => {
+    const textOk = !q || (item.name + ' ' + item.cat + ' ' + (item.source || '')).toLowerCase().includes(q);
     const statusOk = stockFilter === 'all' ||
       (stockFilter === 'low' && item.stock <= db.s.low) ||
       (stockFilter === 'out' && item.stock <= 0);
     return textOk && statusOk;
-  });
+  }));
 
-  tbody.innerHTML = filtered.map(item => {
-    const state = item.stock <= 0 ? 'out' : (item.stock <= db.s.low ? 'low' : 'ok');
-    const marginAmt = round2(item.price - item.cost);
-    const marginPct = item.price > 0 ? Math.round((marginAmt / item.price) * 100) : 0;
-    return `
-      <tr>
-        <td><b>${esc(item.name)}</b>${item.source ? `<div style="font-size:11px;color:var(--muted)">From: ${esc(item.source)}</div>` : ''}</td>
-        <td><span class="cat-badge">${esc(item.cat || 'Seafood')}</span></td>
-        <td>${esc(item.unit)}</td>
-        <td><input class="inline-rate" type="number" min="0" step="any" value="${esc(item.price)}" data-rate-id="${item.id}" aria-label="Rate for ${esc(item.name)}"></td>
-        <td>${fmtMoney(item.cost)}</td>
-        <td style="color:${marginAmt >= 0 ? 'var(--ok)' : 'var(--bad)'};font-weight:600">${fmtMoney(marginAmt)} <small style="color:var(--muted)">(${marginPct}%)</small></td>
-        <td><span class="stock-chip ${state}" style="margin:0">${fmtQty(item.unit, item.stock)}</span></td>
-        <td>
-          ${item.updatedBy || item.addedBy ? `<b>${esc(item.updatedBy || item.addedBy)}</b>` : ''}
-          <div style="font-size:11px;color:var(--muted)">${item.addedAt ? esc(new Date(item.addedAt).toLocaleString()) : '—'}</div>
-        </td>
-        <td>
-          <div class="hstack" style="gap:5px;flex-wrap:nowrap">
+  const fBuyVal = round2(sumBy(filtered, i => (+i.cost || 0) * Math.max(0, +i.stock || 0)));
+  const fSellVal = round2(sumBy(filtered, i => (+i.price || 0) * Math.max(0, +i.stock || 0)));
+  const fProfit = round2(fSellVal - fBuyVal);
+  const fKg = round2(sumBy(filtered.filter(i => i.unit !== 'pc'), i => Math.max(0, +i.stock || 0)));
+  const fPc = round2(sumBy(filtered.filter(i => i.unit === 'pc'), i => Math.max(0, +i.stock || 0)));
+
+  if (sumStrip) {
+    sumStrip.innerHTML = `
+      <span>Showing <b>${filtered.length}</b> item(s) · Qty: <b>${fKg} kg${fPc > 0 ? ` + ${fPc} pc` : ''}</b></span>
+      <span>Buy Value: <b>${fmtMoney(fBuyVal)}</b> · Sell Value: <b style="color:var(--ok)">${fmtMoney(fSellVal)}</b> · Est. Profit: <b style="color:${fProfit >= 0 ? 'var(--brand)' : 'var(--bad)'}">${fmtMoney(fProfit)}</b></span>
+    `;
+  }
+
+  if (tbody) {
+    tbody.innerHTML = filtered.map((item, idx) => {
+      const state = item.stock <= 0 ? 'out' : (item.stock <= db.s.low ? 'low' : 'ok');
+      const qtyPos = Math.max(0, +item.stock || 0);
+      const buyVal = round2((+item.cost || 0) * qtyPos);
+      const sellVal = round2((+item.price || 0) * qtyPos);
+      const ts = item.addedAt ? new Date(item.addedAt).toLocaleDateString() : '—';
+      const by = item.updatedBy || item.addedBy || '—';
+      return `
+        <tr>
+          <td class="seq">${idx + 1}</td>
+          <td class="item-cell">
+            <div class="item-name">${esc(item.name)}</div>
+            ${item.source ? `<div class="item-meta">From: ${esc(item.source)}</div>` : ''}
+          </td>
+          <td><span class="cat-badge">${esc(item.cat || 'Seafood')}</span></td>
+          <td class="num"><span class="stock-chip ${state}" style="margin:0">${fmtQty(item.unit, item.stock)}</span></td>
+          <td class="num">${fmtMoney(item.cost)}</td>
+          <td class="num">
+            <input class="inline-rate" type="number" min="0" step="any" value="${esc(item.price)}" data-rate-id="${item.id}" aria-label="Rate for ${esc(item.name)}">
+            <small style="color:var(--muted)">/${esc(item.unit)}</small>
+          </td>
+          <td class="num"><b>${fmtMoney(buyVal)}</b></td>
+          <td class="num"><b style="color:var(--ok)">${fmtMoney(sellVal)}</b></td>
+          <td>
+            <div style="font-size:11.5px;font-weight:700">${esc(by)}</div>
+            <div style="font-size:10.5px;color:var(--muted)">${esc(ts)}</div>
+          </td>
+          <td class="num">
+            <div class="stock-actions-cell">
+              <button type="button" class="btn btn-primary btn-sm" data-rcv="${item.id}">+ Stock</button>
+              <button type="button" class="btn btn-sm" data-waste="${item.id}">Waste</button>
+              <button type="button" class="btn btn-sm" data-edit-prod="${item.id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" data-del-prod="${item.id}" aria-label="Delete ${esc(item.name)}">${ICONS.trash}</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">No matching items found.</td></tr>';
+  }
+
+  if (mobList) {
+    mobList.innerHTML = filtered.map((item, idx) => {
+      const state = item.stock <= 0 ? 'out' : (item.stock <= db.s.low ? 'low' : 'ok');
+      const qtyPos = Math.max(0, +item.stock || 0);
+      const buyVal = round2((+item.cost || 0) * qtyPos);
+      const sellVal = round2((+item.price || 0) * qtyPos);
+      const ts = item.addedAt ? new Date(item.addedAt).toLocaleDateString() : '—';
+      const by = item.updatedBy || item.addedBy || '—';
+      return `
+        <div class="stock-mob-card ${state}">
+          <div class="stock-mob-top">
+            <div style="min-width:0;flex:1">
+              <div style="font-size:13.5px;font-weight:800;color:var(--ink)">#${idx + 1} · ${esc(item.name)}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px">
+                <span class="cat-badge">${esc(item.cat || 'Seafood')}</span>
+                ${item.source ? ` · From: ${esc(item.source)}` : ''}
+                · ${esc(by)} (${esc(ts)})
+              </div>
+            </div>
+            <span class="stock-chip ${state}" style="margin:0;flex-shrink:0">${fmtQty(item.unit, item.stock)}</span>
+          </div>
+          <div class="stock-mob-metrics">
+            <div class="stock-mob-metric"><span>Avg Cost / ${esc(item.unit)}</span><b>${fmtMoney(item.cost)}</b></div>
+            <div class="stock-mob-metric"><span>Buying Value</span><b>${fmtMoney(buyVal)}</b></div>
+            <div class="stock-mob-metric"><span>Selling Value</span><b style="color:var(--ok)">${fmtMoney(sellVal)}</b></div>
+            <div class="stock-mob-metric"><span>Est. Profit</span><b style="color:${sellVal - buyVal >= 0 ? 'var(--brand)' : 'var(--bad)'}">${fmtMoney(round2(sellVal - buyVal))}</b></div>
+          </div>
+          <div class="stock-mob-rate-row">
+            <span style="font-weight:700;color:var(--ink-secondary)">Today's Sell Rate (${esc(item.unit)})</span>
+            <input class="inline-rate" type="number" min="0" step="any" value="${esc(item.price)}" data-rate-id="${item.id}" aria-label="Rate for ${esc(item.name)}">
+          </div>
+          <div class="stock-mob-actions">
             <button type="button" class="btn btn-primary btn-sm" data-rcv="${item.id}">+ Stock</button>
             <button type="button" class="btn btn-sm" data-waste="${item.id}">Waste</button>
             <button type="button" class="btn btn-sm" data-edit-prod="${item.id}">Edit</button>
-            <button type="button" class="btn btn-danger btn-sm" data-del-prod="${item.id}" aria-label="Delete ${esc(item.name)}">${ICONS.trash}</button>
+            <button type="button" class="btn btn-danger btn-sm" data-del-prod="${item.id}">Del</button>
           </div>
-        </td>
-      </tr>
-    `;
-  }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No matching items found.</td></tr>';
+        </div>
+      `;
+    }).join('') || '<div style="text-align:center;color:var(--muted);padding:24px">No matching items found.</div>';
+  }
 }
 
 function saveProductForm(fromModal) {
@@ -9648,6 +10336,7 @@ const ACTIONS = {
   },
   'export-excel': downloadExcelWorkbook,
   'export-pdf': downloadFullBusinessPdf,
+  'export-stock-pdf': downloadStockPdf,
   'export-cust-pdf': downloadCustomerStatementsPdf,
   'export-csv': () => {
     const quote = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -9891,6 +10580,9 @@ document.addEventListener('input', e => {
   } else if (id === 'stockFilterSelect') {
     stockFilter = val;
     renderStockTableRows();
+  } else if (id === 'stockSortSelect') {
+    stockSortBy = val;
+    renderStockTableRows();
   } else if (id === 'billDisc') {
     checkoutUi.disc = val;
     updateSummary();
@@ -10011,6 +10703,7 @@ document.addEventListener('change', e => {
       stampRecord(prod);
       logActivity('upd', 'Rate Updated', `${prod.name} → ${fmtMoney(prod.price)}/${prod.unit}`);
       persist();
+      if (activeTab === 'stock') renderStockView();
       showToast(`Updated ${prod.name} rate to ${fmtMoney(prod.price)}.`);
     }
     return;
