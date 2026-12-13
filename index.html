@@ -3571,6 +3571,24 @@ html, body {
   border-radius: 9px;
   background: #ffffff;
 }
+.stmt-items-box {
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  line-height: 1.4;
+}
+.stmt-item-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stmt-item-line b {
+  color: var(--ink);
+}
 .stmt-entry {
   display: flex;
   justify-content: space-between;
@@ -3928,6 +3946,63 @@ html, body {
     padding: 0 7px;
     font-size: 10.5px;
   }
+}
+
+
+/* === STATEMENT MODAL CASH (GREEN) / CREDIT (RED) & SAVE BUTTON === */
+.stmt-seg-btn {
+  width: 100%;
+  min-width: 0;
+  height: 36px !important;
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  border-radius: 9px !important;
+  justify-content: center;
+  transition: all 0.15s ease !important;
+}
+.stmt-seg-btn.cash-btn {
+  background: #ecfdf5 !important;
+  border: 1.5px solid #86efac !important;
+  color: #15803d !important;
+  box-shadow: none !important;
+}
+.stmt-seg-btn.cash-btn.active {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+  border-color: #15803d !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 14px rgba(22, 163, 74, 0.30) !important;
+}
+.stmt-seg-btn.credit-btn {
+  background: #fef2f2 !important;
+  border: 1.5px solid #fca5a5 !important;
+  color: #b91c1c !important;
+  box-shadow: none !important;
+}
+.stmt-seg-btn.credit-btn.active {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 14px rgba(220, 38, 38, 0.30) !important;
+}
+.stmt-save-btn {
+  width: 100%;
+  height: 40px !important;
+  min-height: 40px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em;
+  color: #ffffff !important;
+  border: 0 !important;
+  transition: all 0.15s ease !important;
+}
+.stmt-save-btn.mode-cash {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.32) !important;
+}
+.stmt-save-btn.mode-credit {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.32) !important;
 }
 
 </style>
@@ -8817,6 +8892,23 @@ function openCustTileDetailsModal(mode) {
   $('#modalBackdrop').style.display = 'flex';
 }
 
+
+function updateStmtSaveButton() {
+  const btn = document.getElementById('stmtSaveBtn');
+  const kindInp = document.getElementById('ledgerAdjKind');
+  const amtInp = document.getElementById('ledgerAdjAmt');
+  if (!btn || !kindInp) return;
+  const isCredit = kindInp.value === 'Credit';
+  const amt = amtInp ? (+amtInp.value || 0) : 0;
+  btn.classList.toggle('mode-credit', isCredit);
+  btn.classList.toggle('mode-cash', !isCredit);
+  if (amt > 0) {
+    btn.textContent = isCredit ? `✓ Save Credit (${fmtMoney(amt)})` : `✓ Save Cash (${fmtMoney(amt)})`;
+  } else {
+    btn.textContent = isCredit ? '✓ Save Credit Entry' : '✓ Save Cash Payment';
+  }
+}
+
 function openCustomerLedgerModal(custId) {
   const cust = db.c.find(c => c.id == custId);
   if (!cust) return;
@@ -8824,20 +8916,23 @@ function openCustomerLedgerModal(custId) {
   db.sales.filter(s => String(s.cid) === String(cust.id)).forEach(s => {
     const due = +s.due || 0;
     const paid = (s.paid !== undefined && s.paid !== null) ? +s.paid : (due > 0 ? 0 : (+s.total || 0));
+    const saleItems = Array.isArray(s.items) ? s.items : [];
     if (due > 0) {
       entries.push({
         date: s.date,
         desc: `Credit · Invoice #${s.no}`,
         amt: due,
-        kind: 'Credit'
+        kind: 'Credit',
+        items: saleItems
       });
     }
     if (paid > 0 || (due === 0 && (+s.total || 0) > 0)) {
       entries.push({
         date: s.date,
-        desc: `Debit · Invoice #${s.no} (${s.pay || 'Cash'})`,
+        desc: `Cash · Invoice #${s.no} (${s.pay || 'Cash'})`,
         amt: paid > 0 ? paid : (+s.total || 0),
-        kind: 'Debit'
+        kind: 'Debit',
+        items: due > 0 ? [] : saleItems
       });
     }
   });
@@ -8875,8 +8970,8 @@ function openCustomerLedgerModal(custId) {
             </div>
           </div>
           <div class="stmt-bal-box">
-            <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#cbd5e1;font-weight:700">Balance Due</div>
-            <div style="font-size:15px;font-weight:800;color:${bal > 0 ? '#fca5a5' : '#86efac'}">${fmtMoney(bal)}</div>
+            <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#cbd5e1;font-weight:700">${bal > 0 ? 'Balance Due' : (bal < 0 ? 'Advance (Plus)' : 'Account Clear')}</div>
+            <div style="font-size:15px;font-weight:800;color:${bal > 0 ? '#fca5a5' : '#86efac'}">${bal < 0 ? '+ ' + fmtMoney(Math.abs(bal)) : fmtMoney(bal)}</div>
           </div>
         </div>
         <div class="stmt-meta-grid">
@@ -8887,29 +8982,41 @@ function openCustomerLedgerModal(custId) {
       </div>
 
       <div class="stmt-adj-card">
-        <div style="font-size:11.5px;font-weight:800;color:var(--text);margin-bottom:7px">Quick Balance Update</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:800;color:var(--ink)">New Ledger Entry</span>
+          <span style="font-size:10.5px;font-weight:600;color:var(--muted)">1. Select Type · 2. Enter Amount · 3. Save</span>
+        </div>
         <input type="hidden" id="ledgerAdjKind" value="Debit">
         <div class="stmt-seg">
-          <button type="button" class="btn btn-primary btn-sm" data-ledger-mode="Debit">− Payment (Minus)</button>
-          <button type="button" class="btn btn-sm" data-ledger-mode="Credit">+ Credit (Udhaar)</button>
+          <button type="button" class="btn stmt-seg-btn cash-btn active" data-ledger-mode="Debit">Cash</button>
+          <button type="button" class="btn stmt-seg-btn credit-btn" data-ledger-mode="Credit">Credit</button>
         </div>
         <div class="stmt-inputs-stack">
-          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Amount (${esc(db.s.cur.trim() || 'PKR')})">
-          <input id="ledgerAdjNote" type="text" placeholder="Note / Reason (e.g., Cash paid, Fish credit)…">
+          <input id="ledgerAdjAmt" type="number" step="any" min="0" placeholder="Enter Amount (${esc(db.s.cur.trim() || 'PKR')})">
+          <input id="ledgerAdjNote" type="text" placeholder="Note / Details (Optional)…">
         </div>
-        <button type="button" class="btn btn-dark btn-sm" style="width:100%;height:34px;border-radius:9px" data-ledger-save="${cust.id}">Save Entry (with Timestamp)</button>
+        <button type="button" id="stmtSaveBtn" class="btn stmt-save-btn mode-cash" data-ledger-save="${cust.id}">✓ Save Cash Payment</button>
       </div>
 
       <div style="max-height:210px;overflow-y:auto;margin-bottom:10px;padding-right:2px">
-        ${entries.map(en => `
-          <div class="stmt-entry">
+        ${entries.map(en => {
+          const itemsHtml = (en.items && en.items.length)
+            ? `<div class="stmt-items-box">${en.items.map(it => {
+                const prep = it.prep && it.prep !== 'Whole' ? ` [${esc(it.prep)}]` : '';
+                return `<div class="stmt-item-line"><span><b>${esc(it.name)}</b>${prep} · ${esc(fmtQty(it.unit || 'kg', it.qty))}</span><span>${fmtMoney(it.amt)}</span></div>`;
+              }).join('')}</div>`
+            : '';
+          return `
+          <div class="stmt-entry" style="align-items:flex-start">
             <div style="min-width:0;flex:1">
               <div style="font-size:12.5px;font-weight:700;color:var(--text)">${esc(en.desc)}</div>
-              <div style="font-size:10.5px;color:var(--muted);margin-top:2px">${esc(new Date(en.date).toLocaleString())}</div>
+              ${itemsHtml}
+              <div style="font-size:10.5px;color:var(--muted);margin-top:3px">${esc(new Date(en.date).toLocaleString())}</div>
             </div>
-            <span class="stmt-badge ${en.kind === 'Credit' ? 'credit' : 'debit'}">${en.kind === 'Credit' ? 'Credit +' : 'Debit −'} ${fmtMoney(en.amt)}</span>
+            <span class="stmt-badge ${en.kind === 'Credit' ? 'credit' : 'debit'}">${en.kind === 'Credit' ? 'Credit +' : 'Cash −'} ${fmtMoney(en.amt)}</span>
           </div>
-        `).join('') || '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px">No ledger entries yet.</div>'}
+          `;
+        }).join('') || '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12.5px">No ledger entries yet.</div>'}
       </div>
 
       <div class="stmt-footer-grid ${cust.phone ? '' : 'no-phone'}">
@@ -10173,12 +10280,14 @@ const ACTIONS = {
     );
   },
   'ledger-mode': val => {
+    const isCredit = val === 'Credit';
     const inp = document.getElementById('ledgerAdjKind');
-    if (inp) inp.value = val === 'Credit' ? 'Credit' : 'Debit';
+    if (inp) inp.value = isCredit ? 'Credit' : 'Debit';
     document.querySelectorAll('[data-ledger-mode]').forEach(btn => {
-      const active = btn.getAttribute('data-ledger-mode') === (val === 'Credit' ? 'Credit' : 'Debit');
-      btn.classList.toggle('btn-primary', active);
+      const active = btn.getAttribute('data-ledger-mode') === (isCredit ? 'Credit' : 'Debit');
+      btn.classList.toggle('active', active);
     });
+    updateStmtSaveButton();
   },
   'ledger-save': val => {
     const cust = db.c.find(c => c.id == val);
@@ -10683,6 +10792,8 @@ document.addEventListener('input', e => {
     checkoutUi.cid = val;
   } else if (id === 'billCustSearch') {
     renderBillCustDrop(val);
+  } else if (id === 'ledgerAdjAmt') {
+    updateStmtSaveButton();
   } else if (id === 'custLedgerSearch') {
     custQuery = val;
     const tb = document.getElementById('custTableBody');
