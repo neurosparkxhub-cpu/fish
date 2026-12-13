@@ -3782,6 +3782,123 @@ html, body {
   .stock-actions-inline { max-width: none; }
 }
 
+
+/* === POS TERMINAL — LEDGER/STOCK-MATCHED LIST VIEW === */
+.pos-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.pos-shell .pos-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100% !important;
+  overflow: hidden !important;
+  align-items: stretch !important;
+}
+.pos-catalog-clean {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.pos-catalog-clean > .stock-search-panel {
+  flex: 0 0 auto;
+}
+.pos-scroll-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  -webkit-overflow-scrolling: touch;
+}
+.pos-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid #f1f5f9;
+  border-left: 3px solid var(--ok);
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+  min-width: 0;
+}
+.pos-item-row:last-child { border-bottom: none; }
+.pos-item-row:hover { background: #f8fafc; }
+.pos-item-row.low { border-left-color: var(--warn); }
+.pos-item-row.out { border-left-color: var(--bad); opacity: 0.72; }
+.pos-item-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.pos-item-price {
+  text-align: right;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pos-item-price small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pos-quick-btn {
+  height: 27px;
+  min-height: 27px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+.pos-quick-btn:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #ffffff;
+}
+@media (max-width: 780px) {
+  .pos-shell .pos-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100% !important;
+  }
+  .pos-catalog-clean {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+  .pos-scroll-box {
+    margin-bottom: 54px;
+  }
+  .pos-item-row {
+    padding: 8px 9px;
+    gap: 8px;
+  }
+  .pos-item-price {
+    font-size: 12.5px;
+  }
+  .pos-quick-btn {
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+}
+
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -7367,33 +7484,30 @@ function closeModal() {
 /* 1. POS TERMINAL */
 function renderSellView() {
   const categories = [...new Set(db.p.map(item => item.cat).filter(Boolean))];
-  const qNow = searchQuery.trim().toLowerCase();
-  const listCount = db.p.filter(item => (!selectedCat || item.cat === selectedCat) && (!qNow || (item.name + ' ' + item.cat).toLowerCase().includes(qNow))).length;
   $('#viewRoot').innerHTML = `
-    <div class="pos-layout">
-      <section class="pos-catalog">
-        <div class="search-field">
-          <span class="search-icon">${ICONS.search}</span>
-          <input id="posSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search fish, prawns, fillet…" value="${esc(searchQuery)}" aria-label="Search products">
-          <button type="button" class="search-clear ${searchQuery ? 'show' : ''}" data-clear-search aria-label="Clear search">×</button>
-          <span class="search-kbd hide-mobile" style="${searchQuery ? 'display:none' : ''}">F2</span>
-        </div>
-        <div class="catalog-meta">
-          <span><b>${listCount}</b> item${listCount === 1 ? '' : 's'} available</span>
-          <span class="catalog-meta-dot"></span>
-          <span>${selectedCat ? esc(selectedCat) : 'All categories'}</span>
-        </div>
-        <div class="category-bar" role="tablist" aria-label="Categories">
-          <button type="button" class="cat-pill ${selectedCat === '' ? 'active' : ''}" data-cat="">All Items</button>
-          ${categories.map(c => `
-            <button type="button" class="cat-pill ${selectedCat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>
-          `).join('')}
-        </div>
-        <div class="catalog-scroll-area"><div class="product-grid" id="productGrid"></div></div>
-      </section>
-      <aside class="bill-sidebar ${billDrawerOpen ? 'drawer-open' : ''}" id="billSidebar">
-        <div class="bill-drawer-sheet" id="billSheet"></div>
-      </aside>
+    <div class="pos-shell">
+      <div class="pos-layout">
+        <section class="pos-catalog-clean">
+          <div class="panel stock-search-panel">
+            <div class="stock-search-row">
+              <div class="ledger-search-wrap">
+                ${ICONS.search}
+                <input id="posSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search fish, prawns, fillet… (F2)" value="${esc(searchQuery)}" aria-label="Search products">
+              </div>
+              <div class="stock-filter-wrap">
+                <select id="posCatSelect" aria-label="Filter category">
+                  <option value="" ${selectedCat === '' ? 'selected' : ''}>All (${db.p.length})</option>
+                  ${categories.map(c => `<option value="${esc(c)}" ${selectedCat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="pos-scroll-box" id="productGrid"></div>
+        </section>
+        <aside class="bill-sidebar ${billDrawerOpen ? 'drawer-open' : ''}" id="billSidebar">
+          <div class="bill-drawer-sheet" id="billSheet"></div>
+        </aside>
+      </div>
     </div>
   `;
   renderProductGrid();
@@ -7401,51 +7515,40 @@ function renderSellView() {
 }
 
 function renderProductGrid() {
+  const grid = $('#productGrid');
+  if (!grid) return;
   const q = searchQuery.trim().toLowerCase();
   const usage = getItemUsageMap();
   const list = db.p.filter(item => {
     const catMatch = !selectedCat || item.cat === selectedCat;
-    const textMatch = !q || (item.name + ' ' + item.cat).toLowerCase().includes(q);
+    const textMatch = !q || (item.name + ' ' + item.cat + ' ' + (item.source || '')).toLowerCase().includes(q);
     return catMatch && textMatch;
   }).sort((a, b) => (usage[String(b.id)] || 0) - (usage[String(a.id)] || 0));
 
-
-
-  const metaEl = document.querySelector('.catalog-meta');
-  if (metaEl) {
-    metaEl.innerHTML = `<span><b>${list.length}</b> item${list.length === 1 ? '' : 's'} found</span><span class="catalog-meta-dot"></span><span>${selectedCat ? esc(selectedCat) : 'All categories'}</span>`;
-  }
-  const clearBtn = document.querySelector('.search-clear');
-  if (clearBtn) clearBtn.classList.toggle('show', Boolean(searchQuery.trim()));
-  const kbdEl = document.querySelector('.search-kbd');
-  if (kbdEl) kbdEl.style.display = searchQuery.trim() ? 'none' : '';
-
   if (!list.length) {
-    $('#productGrid').innerHTML = '<div class="panel empty-catalog" style="grid-column:1/-1"><b>No matching items</b><span>Try a different name or category, or add a new item in Inventory.</span></div>';
+    grid.innerHTML = `<div style="text-align:center;color:var(--muted);padding:28px;font-size:13px">${q ? 'No matching items found.' : 'No items in inventory yet.'}</div>`;
     return;
   }
 
-  $('#productGrid').innerHTML = list.map(item => {
+  grid.innerHTML = list.map((item, idx) => {
     const state = item.stock <= 0 ? 'out' : (item.stock <= db.s.low ? 'low' : 'ok');
-    const stockLabel = item.stock <= 0
-      ? 'Out of stock'
-      : (item.stock <= db.s.low ? 'Low: ' : '') + fmtQty(item.unit, item.stock);
+    const stockLabel = item.stock <= 0 ? 'Out' : fmtQty(item.unit, item.stock);
 
-    const pct = Math.max(0, Math.min(100, Math.round((item.stock / Math.max(1, db.s.low * 3)) * 100)));
     return `
-      <div class="product-card ${state}" role="button" tabindex="0" data-add="${item.id}">
-        <div>
-          <div class="product-card-top">
-            <span class="product-thumb">${ICONS.fish}</span>
-            <button type="button" class="quick-plus" data-quick-one="${item.id}" title="Quick add 1 ${esc(item.unit)}">+1 ${esc(item.unit)}</button>
+      <div class="pos-item-row ${state}" role="button" tabindex="0" data-add="${item.id}">
+        <div class="cust-row-left">
+          <div class="cust-avatar">${idx + 1}</div>
+          <div style="min-width:0;flex:1">
+            <div class="cust-row-title">${esc(item.name)} <span class="cat-badge" style="font-size:9px;padding:1px 5px;vertical-align:middle">${esc(item.cat || 'Seafood')}</span></div>
+            <div class="cust-row-sub">
+              <span class="stock-qty-chip ${state}" style="font-size:9.5px;padding:1px 5px">${stockLabel}</span>
+              ${item.source ? `<span> · ${esc(item.source)}</span>` : ''}
+            </div>
           </div>
-          <div class="product-name">${esc(item.name)}</div>
-          <span class="cat-badge">${esc(item.cat || 'Seafood')}</span>
         </div>
-        <div>
-          <div class="product-price">${fmtMoney(item.price)} <small>/${esc(item.unit)}</small></div>
-          <div class="stock-meter"><span class="${state}" style="width:${pct}%"></span></div>
-          <span class="stock-chip ${state}">${stockLabel}</span>
+        <div class="pos-item-right">
+          <div class="pos-item-price">${fmtMoney(item.price)} <small>/${esc(item.unit)}</small></div>
+          <button type="button" class="pos-quick-btn" data-quick-one="${item.id}" title="Quick add 1 ${esc(item.unit)}">+1 ${esc(item.unit)}</button>
         </div>
       </div>
     `;
@@ -10401,6 +10504,9 @@ document.addEventListener('input', e => {
   } else if (id === 'posSearch') {
     searchQuery = val;
     renderProductGrid();
+  } else if (id === 'posCatSelect') {
+    selectedCat = val;
+    renderProductGrid();
   } else if (id === 'stockSearchInput') {
     stockSearch = val;
     renderStockTableRows();
@@ -10581,7 +10687,7 @@ document.addEventListener('keydown', e => {
 
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (t && t.classList && t.classList.contains('product-card') && (e.key === 'Enter' || e.key === ' ')) {
+  if (t && t.classList && (t.classList.contains('product-card') || t.classList.contains('pos-item-row')) && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     pickProduct(+t.dataset.add);
   }
