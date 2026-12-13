@@ -3599,7 +3599,7 @@ html, body {
 .pay-seg-btn{font-weight:700;font-size:12.5px;padding:10px 6px}
 
 
-/* === PROFESSIONAL STOCK LIST VIEW (FIXED SHELL, INNER SCROLL) === */
+/* === STOCK PAGE — CONSISTENT ULTRASONIC GLASS THEME === */
 .stock-page-shell {
   display: flex;
   flex-direction: column;
@@ -3608,81 +3608,65 @@ html, body {
   overflow: hidden;
 }
 .stock-page-shell > .page-header,
-.stock-page-shell > .stock-kpi-grid,
+.stock-page-shell > .kpi-grid,
 .stock-page-shell > .subtabs,
-.stock-page-shell > .stock-search-bar-wrap {
+.stock-page-shell > .stock-filter-panel {
   flex: 0 0 auto;
 }
-.stock-kpi-grid {
+.stock-page-shell > .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 10px;
 }
-.stock-kpi-card {
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid #e2e8f0;
-  border-top: 3px solid #2563eb;
-  border-radius: 11px;
-  padding: 10px 12px;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
-  min-width: 0;
+.stock-page-shell > .kpi-grid .kpi-card {
+  padding: 11px 14px;
 }
-.stock-kpi-card.buy { border-top-color: #0f3a60; }
-.stock-kpi-card.sell { border-top-color: #059669; }
-.stock-kpi-card.profit { border-top-color: #4f46e5; }
-.stock-kpi-card.qty { border-top-color: #d97706; }
-.stock-kpi-lbl {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-.stock-kpi-val {
-  font-size: 16.5px;
-  font-weight: 800;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
+.stock-page-shell > .kpi-grid .kpi-value {
+  font-size: 18px;
+  margin-top: 4px;
 }
 .stock-kpi-sub {
-  margin-top: 2px;
-  font-size: 10.5px;
+  margin-top: 3px;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.stock-search-bar-wrap {
+.stock-page-shell > .subtabs {
+  margin-bottom: 10px;
+}
+.stock-filter-panel {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  padding: 8px 10px !important;
+  margin-bottom: 10px !important;
 }
-.stock-search-bar-wrap .search-field {
+.stock-filter-panel .ledger-search-wrap {
   flex: 1 1 auto;
   min-width: 0;
 }
-.stock-search-bar-wrap .search-field input {
-  height: 42px !important;
-  padding: 0 14px 0 42px !important;
-  font-size: 13.5px !important;
+.stock-filter-panel .ledger-search-wrap input {
+  height: 36px;
+  min-height: 36px;
 }
 .stock-filter-sel {
-  width: 148px;
+  width: 145px;
   flex-shrink: 0;
 }
 .stock-filter-sel select {
-  height: 42px;
-  min-height: 42px;
-  border-radius: 12px;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  border-radius: 9px;
   font-size: 12.5px;
   font-weight: 600;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border-strong);
+  background-color: #f8fafc;
 }
 .stock-scroll-box {
   flex: 1 1 auto;
@@ -3690,10 +3674,7 @@ html, body {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  padding: 2px 2px 6px;
 }
 .stock-list-row {
   display: flex;
@@ -3701,27 +3682,37 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   padding: 11px 14px;
-  border-bottom: 1px solid #eef2f7;
-  border-left: 4px solid #059669;
-  transition: background-color 0.12s ease;
+  margin-bottom: 8px;
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgba(255, 255, 255, 0.90);
+  border-left: 4px solid var(--ok);
+  border-radius: 13px;
+  box-shadow: 0 2px 10px rgba(9, 13, 22, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  min-width: 0;
 }
-.stock-list-row:last-child { border-bottom: 0; }
-.stock-list-row:hover { background: #f8faff; }
-.stock-list-row.low { border-left-color: #d97706; }
-.stock-list-row.out { border-left-color: #e11d48; }
+.stock-list-row:last-child { margin-bottom: 0; }
+.stock-list-row:hover {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.16);
+}
+.stock-list-row.low { border-left-color: var(--warn); }
+.stock-list-row.out { border-left-color: var(--bad); }
 .stock-row-left {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1 1 230px;
+  flex: 1 1 220px;
   min-width: 0;
 }
 .stock-seq-num {
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: #f1f5f9;
-  color: #334155;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
   font-size: 11px;
   font-weight: 800;
   display: grid;
@@ -3743,22 +3734,23 @@ html, body {
   line-height: 1.25;
 }
 .stock-row-sub {
-  margin-top: 2px;
+  margin-top: 3px;
   font-size: 11px;
   color: var(--muted);
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: 2px 10px;
 }
 .stock-row-mid {
-  display: flex;
+  display: grid;
+  grid-template-columns: 80px 90px 94px 94px;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   flex-shrink: 0;
 }
 .stock-metric {
   text-align: right;
-  min-width: 68px;
+  min-width: 0;
 }
 .stock-metric span {
   display: block;
@@ -3766,30 +3758,37 @@ html, body {
   font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 .stock-metric b {
+  display: block;
   font-size: 12.5px;
   font-weight: 800;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .stock-rate-box {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+  min-width: 0;
 }
 .stock-rate-box span {
   font-size: 10px;
   font-weight: 700;
   color: var(--muted);
   text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .stock-rate-box input.inline-rate {
-  width: 78px;
-  height: 30px;
-  min-height: 30px;
+  width: 100%;
+  max-width: 84px;
+  height: 29px;
+  min-height: 29px;
   padding: 3px 7px;
   border: 1px solid var(--border-strong);
   border-radius: 7px;
@@ -3804,17 +3803,19 @@ html, body {
   gap: 5px;
   flex-shrink: 0;
 }
-@media (max-width: 1050px) {
+@media (max-width: 1140px) {
   .stock-list-row {
     flex-wrap: wrap;
     gap: 8px;
   }
   .stock-row-mid {
     width: 100%;
-    justify-content: space-between;
-    padding-top: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 7px;
     border-top: 1px dashed #e2e8f0;
   }
+  .stock-metric { text-align: left; }
+  .stock-rate-box { align-items: flex-start; }
   .stock-row-actions {
     width: 100%;
     display: grid;
@@ -3828,22 +3829,22 @@ html, body {
   }
 }
 @media (max-width: 780px) {
-  .stock-kpi-grid {
+  .stock-page-shell > .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 8px;
   }
-  .stock-kpi-card { padding: 8px 9px; }
-  .stock-kpi-val { font-size: 14px; }
+  .stock-page-shell > .kpi-grid .kpi-card { padding: 8px 10px; }
+  .stock-page-shell > .kpi-grid .kpi-label { font-size: 9.5px; }
+  .stock-page-shell > .kpi-grid .kpi-value { font-size: 14.5px; margin-top: 2px; }
   .stock-kpi-sub { font-size: 10px; }
   .stock-page-shell .page-header { margin-bottom: 8px; }
-  .stock-page-shell .subtabs { margin-bottom: 8px; }
-  .stock-search-bar-wrap { margin-bottom: 8px; }
-  .stock-filter-sel { width: 112px; }
-  .stock-list-row { padding: 10px 11px; }
-  .stock-metric { min-width: 0; text-align: left; }
-  .stock-rate-box { align-items: flex-start; }
-  .stock-rate-box input.inline-rate { width: 74px; height: 28px; min-height: 28px; font-size: 12.5px !important; }
+  .stock-page-shell > .subtabs { margin-bottom: 8px; }
+  .stock-filter-panel { margin-bottom: 8px !important; padding: 6px 8px !important; }
+  .stock-filter-sel { width: 108px; }
+  .stock-list-row { padding: 10px 11px; margin-bottom: 7px; }
+  .stock-row-mid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; }
+  .stock-rate-box input.inline-rate { max-width: 96px; height: 28px; min-height: 28px; font-size: 13px !important; }
 }
 
 </style>
@@ -8351,15 +8352,15 @@ function renderStockView() {
   const headerBar = `
     <div class="page-header">
       <div>
-        <h2>Inventory &amp; Stock</h2>
-        <p class="page-sub">Buying cost, selling value, daily rates &amp; stock list.</p>
+        <h2>Inventory &amp; Daily Rates</h2>
+        <p class="page-sub">Manage stock, buying cost, selling value, daily rates, and spoilage.</p>
       </div>
       <div class="action-toolbar">
         <button type="button" class="btn btn-dark" data-open-add-prod>+ Add Item</button>
         <div class="dropdown-wrap">
-          <button type="button" class="btn btn-pdf" data-toggle-menu="stockExportMenu">${ICONS.download} Export ▾</button>
+          <button type="button" class="btn" data-toggle-menu="stockExportMenu">${ICONS.download} Export ▾</button>
           <div class="dropdown-menu" id="stockExportMenu">
-            <button type="button" class="dropdown-item" data-export-stock-pdf>${ICONS.file} Export Stock PDF (.pdf)</button>
+            <button type="button" class="dropdown-item" data-export-stock-pdf>${ICONS.file} Stock Report PDF (.pdf)</button>
             <button type="button" class="dropdown-item" data-export-excel>${ICONS.sheet} Excel Workbook (.xls)</button>
             <button type="button" class="dropdown-item" data-export-inv-csv>${ICONS.download} Inventory CSV (.csv)</button>
           </div>
@@ -8369,25 +8370,25 @@ function renderStockView() {
   `;
 
   const kpiHtml = `
-    <div class="stock-kpi-grid">
-      <div class="stock-kpi-card buy">
-        <span class="stock-kpi-lbl">Buying Value (Cost)</span>
-        <div class="stock-kpi-val">${fmtMoney(totalBuyVal)}</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Buying Value (Cost)</span>
+        <div class="kpi-value">${fmtMoney(totalBuyVal)}</div>
         <div class="stock-kpi-sub">${db.p.length} items total cost</div>
       </div>
-      <div class="stock-kpi-card sell">
-        <span class="stock-kpi-lbl">Selling Value</span>
-        <div class="stock-kpi-val" style="color:var(--ok)">${fmtMoney(totalSellVal)}</div>
-        <div class="stock-kpi-sub">At today's selling rates</div>
+      <div class="kpi-card">
+        <span class="kpi-label">Selling Value</span>
+        <div class="kpi-value" style="color:var(--ok)">${fmtMoney(totalSellVal)}</div>
+        <div class="stock-kpi-sub">At current daily rates</div>
       </div>
-      <div class="stock-kpi-card profit">
-        <span class="stock-kpi-lbl">Expected Profit</span>
-        <div class="stock-kpi-val" style="color:${expectedProfit >= 0 ? '#1d4ed8' : 'var(--bad)'}">${fmtMoney(expectedProfit)}</div>
+      <div class="kpi-card">
+        <span class="kpi-label">Expected Profit</span>
+        <div class="kpi-value" style="color:${expectedProfit >= 0 ? 'var(--brand)' : 'var(--bad)'}">${fmtMoney(expectedProfit)}</div>
         <div class="stock-kpi-sub">Margin: ${marginPct}%</div>
       </div>
-      <div class="stock-kpi-card qty">
-        <span class="stock-kpi-lbl">Total Stock</span>
-        <div class="stock-kpi-val">${totalKg} kg${totalPc > 0 ? ` · ${totalPc} pc` : ''}</div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Stock</span>
+        <div class="kpi-value">${totalKg} kg${totalPc > 0 ? ` · ${totalPc} pc` : ''}</div>
         <div class="stock-kpi-sub">Low: ${lowCount} · Out: ${outCount}</div>
       </div>
     </div>
@@ -8419,7 +8420,7 @@ function renderStockView() {
                 <b style="color:var(--bad)">${fmtMoney(w.loss)}</b>
               </div>
             </div>
-          `).join('') || `<div style="text-align:center;color:var(--muted);padding:32px">No wastage recorded yet.</div>`}
+          `).join('') || `<div class="panel" style="text-align:center;color:var(--muted);padding:32px">No wastage recorded yet.</div>`}
         </div>
         ${db.waste.length ? `<div style="padding:6px 4px 0;font-size:12px;color:var(--muted);text-align:right">Total Wastage Loss: <b style="color:var(--bad)">${fmtMoney(totalWasteLoss)}</b></div>` : ''}
       </div>
@@ -8432,9 +8433,9 @@ function renderStockView() {
       ${headerBar}
       ${kpiHtml}
       ${subtabsHtml}
-      <div class="stock-search-bar-wrap">
-        <div class="search-field">
-          <span class="search-icon">${ICONS.search}</span>
+      <div class="panel stock-filter-panel">
+        <div class="ledger-search-wrap">
+          ${ICONS.search}
           <input id="stockSearchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Search fish, category, or source…" value="${esc(stockSearch)}">
         </div>
         <div class="stock-filter-sel">
